@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tools</title>
+  <meta name="description" content="Kleine lokale Browser-Tools für IT-Support, Log-Bereinigung und Budgetplanung in Österreich. Keine Daten verlassen den Browser.">
+  <meta name="theme-color" content="#0d0f11">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0f11'/%3E%3Cpath d='M3 10h6v12h5V10h5v12h4V10h6' fill='none' stroke='%23e0a458' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0d0f11;
+      --surface: #14171a;
+      --border: #23272d;
+      --text: #eceae4;
+      --text-muted: #9aa0a6;
+      --text-tertiary: #6c737c;
+      --accent: #e0a458;
+
+      --font-serif: Georgia, Cambria, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background-color: rgba(224, 164, 88, 0.24);
+      color: var(--text);
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 3.5rem 1.5rem 3.5rem;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      margin-bottom: 2.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .back-link {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      padding-bottom: 2px;
+      transition: color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-link:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .topbar-meta {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+
+    .header {
+      margin-bottom: 2.75rem;
+    }
+
+    .title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(1.875rem, 4.5vw, 2.35rem);
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .lead {
+      margin: 0.85rem 0 0;
+      font-size: 1rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+      max-width: 58ch;
+    }
+
+    .section {
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: 1.3rem;
+      color: var(--text);
+    }
+
+    .section-meta {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+
+    .work-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .work-item {
+      padding: 1.25rem 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .work-item:first-child {
+      padding-top: 0.25rem;
+      border-top: 0;
+    }
+
+    .work-item:last-child {
+      padding-bottom: 0;
+    }
+
+    .work-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .work-name {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .work-link {
+      color: var(--text);
+      text-decoration: underline;
+      text-decoration-color: rgba(236, 234, 228, 0.28);
+      text-underline-offset: 4px;
+      text-decoration-thickness: 1px;
+      transition: color 150ms ease, text-decoration-color 150ms ease;
+    }
+
+    .work-link:hover {
+      color: var(--accent);
+      text-decoration-color: var(--accent);
+    }
+
+    .work-badge {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.15rem 0.5rem;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .work-desc {
+      margin: 0.5rem 0 0;
+      font-size: 0.9375rem;
+      line-height: 1.62;
+      color: var(--text-muted);
+    }
+
+    .site-footer {
+      margin-top: 4rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .site-footer p {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      color: var(--text-tertiary);
+    }
+
+    @media (max-width: 520px) {
+      .page {
+        padding: 2rem 1rem 2.5rem;
+      }
+
+      .topbar {
+        margin-bottom: 2rem;
+      }
+
+      .header {
+        margin-bottom: 2rem;
+      }
+
+      .site-footer {
+        margin-top: 3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav class="topbar" aria-label="Navigation">
+      <a class="back-link" href="../index.html">← Startseite</a>
+      <span class="topbar-meta">lokal / offline</span>
+    </nav>
+
+    <header class="header">
+      <h1 class="title">Kleine Browser-Tools</h1>
+      <p class="lead">
+        Drei eigenständige HTML-Dateien für wiederkehrende Aufgaben im IT-Alltag und bei der Planung von Job und Studium in Österreich. Jedes Tool läuft ohne Backend, ohne Tracking und ohne externe Ressourcen direkt im Browser.
+      </p>
+    </header>
+
+    <main>
+      <section class="section" aria-labelledby="tools-heading">
+        <div class="section-head">
+          <h2 id="tools-heading" class="section-title">Werkzeuge</h2>
+          <span class="section-meta">3</span>
+        </div>
+
+        <ul class="work-list">
+          <li class="work-item">
+            <div class="work-row">
+              <h3 class="work-name">
+                <a class="work-link" href="log-sanitizer.html">log-sanitizer.html</a>
+              </h3>
+              <span class="work-badge">Security / Logs</span>
+            </div>
+            <p class="work-desc">
+              Erkennt IPs, E-Mails, API-Keys, Tokens, Passwörter, Windows-Benutzerpfade, UNC-Pfade und Hostnamen in Logs und ersetzt gleiche Werte konsistent durch nummerierte Platzhalter.
+            </p>
+          </li>
+
+          <li class="work-item">
+            <div class="work-row">
+              <h3 class="work-name">
+                <a class="work-link" href="support-oneliners.html">support-oneliners.html</a>
+              </h3>
+              <span class="work-badge">IT-Support / Windows</span>
+            </div>
+            <p class="work-desc">
+              Sammlung praxisnaher PowerShell- und CMD-Befehle für Netzwerk, DNS, Active Directory, Datenträger, Event-Logs und Prozesse mit Live-Ersetzung eigener Parameter.
+            </p>
+          </li>
+
+          <li class="work-item">
+            <div class="work-row">
+              <h3 class="work-name">
+                <a class="work-link" href="at-studium-budget.html">at-studium-budget.html</a>
+              </h3>
+              <span class="work-badge">Österreich / Planung</span>
+            </div>
+            <p class="work-desc">
+              Grobe Netto-Schätzung für Österreich (Stand 2026) kombiniert mit monatlichen Fixkosten und einem wöchentlichen Zeitbudget für Arbeit, Studium, Pendeln und Schlaf.
+            </p>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Läuft komplett lokal im Browser. Es werden keine Daten gesendet.</p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job &amp; Studium Budget (AT 2026) | Tools</title>
+  <meta name="description" content="Grobe Netto-Schätzung für Österreich (Stand 2026) mit monatlichen Fixkosten und wöchentlichem Zeitbudget für Arbeit, Studium, Pendeln und Schlaf.">
+  <meta name="theme-color" content="#0d0f11">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0f11'/%3E%3Cpath d='M3 10h6v12h5V10h5v12h4V10h6' fill='none' stroke='%23e0a458' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0d0f11;
+      --surface: #14171a;
+      --surface-alt: #181c20;
+      --border: #23272d;
+      --text: #eceae4;
+      --text-muted: #9aa0a6;
+      --text-tertiary: #6c737c;
+      --accent: #e0a458;
+      --ok: #8bbf92;
+      --warn-bg: rgba(214, 92, 92, 0.14);
+      --warn-border: rgba(214, 92, 92, 0.5);
+      --warn-fg: #f3b5b5;
+
+      /* Stacked time bar colors (muted editorial palette) */
+      --bar-work: #e0a458;
+      --bar-study: #6c98b5;
+      --bar-commute: #8c7ca8;
+      --bar-sleep: #46505b;
+      --bar-daily: #6c737c;
+      --bar-free: #8bbf92;
+
+      --font-serif: Georgia, Cambria, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background-color: rgba(224, 164, 88, 0.24);
+      color: var(--text);
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 3.5rem;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      padding-bottom: 1rem;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .back-link {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      padding-bottom: 2px;
+      transition: color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-link:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .topbar-meta {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+
+    .header {
+      margin-bottom: 1.5rem;
+    }
+
+    .title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(1.75rem, 4vw, 2.25rem);
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+    }
+
+    .lead {
+      margin: 0.65rem 0 0;
+      font-size: 0.96875rem;
+      color: var(--text-muted);
+      max-width: 72ch;
+    }
+
+    .notice {
+      border: 1px solid rgba(224, 164, 88, 0.4);
+      background-color: rgba(224, 164, 88, 0.07);
+      padding: 0.8rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    .notice a,
+    .info-box a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.15rem 1.25rem;
+      margin-bottom: 1.25rem;
+      min-width: 0;
+    }
+
+    .panel:last-child {
+      margin-bottom: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 1rem;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .field {
+      margin-bottom: 0.95rem;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .field label {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .field-value {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.48rem 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.3;
+    }
+
+    input[type="number"]:hover,
+    input[type="text"]:hover,
+    select:hover {
+      border-color: #383f48;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      margin-bottom: 0.75rem;
+    }
+
+    .mode-btn {
+      appearance: none;
+      background: transparent;
+      color: var(--text-muted);
+      border: 0;
+      padding: 0.48rem 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .mode-btn + .mode-btn {
+      border-left: 1px solid var(--border);
+    }
+
+    .mode-btn.is-active {
+      background-color: rgba(224, 164, 88, 0.14);
+      color: var(--accent);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-row input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .btn {
+      appearance: none;
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.78rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: border-color 150ms ease, color 150ms ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-del {
+      padding: 0.42rem 0.65rem;
+      color: var(--text-tertiary);
+    }
+
+    .btn-del:hover {
+      border-color: var(--warn-border);
+      color: var(--warn-fg);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .expense-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .expense-row {
+      display: grid;
+      grid-template-columns: 1fr 105px auto;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    .expense-sum {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-top: 0.7rem;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .kpi {
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      padding: 0.8rem 0.9rem;
+    }
+
+    .kpi-highlight {
+      border-color: rgba(224, 164, 88, 0.55);
+      grid-column: span 2;
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-tertiary);
+      margin-bottom: 0.2rem;
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .kpi-highlight .kpi-val {
+      font-size: 1.75rem;
+      color: var(--accent);
+    }
+
+    .kpi-val.is-neg {
+      color: var(--warn-fg);
+    }
+
+    .kpi-val.is-pos {
+      color: var(--ok);
+    }
+
+    .kpi-sub {
+      margin-top: 0.25rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .breakdown-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      margin-top: 0.5rem;
+    }
+
+    .breakdown-table th,
+    .breakdown-table td {
+      padding: 0.42rem 0.25rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .breakdown-table th {
+      color: var(--text-tertiary);
+      font-weight: 500;
+    }
+
+    .breakdown-table td:last-child,
+    .breakdown-table th:last-child {
+      text-align: right;
+    }
+
+    .breakdown-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .time-bar-wrap {
+      margin: 0.9rem 0 0.75rem;
+    }
+
+    .time-bar {
+      display: flex;
+      width: 100%;
+      height: 22px;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      overflow: hidden;
+    }
+
+    .seg {
+      height: 100%;
+      transition: width 150ms ease;
+    }
+
+    .seg-work { background-color: var(--bar-work); }
+    .seg-study { background-color: var(--bar-study); }
+    .seg-commute { background-color: var(--bar-commute); }
+    .seg-sleep { background-color: var(--bar-sleep); }
+    .seg-daily { background-color: var(--bar-daily); }
+    .seg-free { background-color: var(--bar-free); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      margin-top: 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      flex-shrink: 0;
+    }
+
+    .alert-box {
+      border: 1px solid var(--warn-border);
+      background-color: var(--warn-bg);
+      color: var(--warn-fg);
+      padding: 0.65rem 0.85rem;
+      font-size: 0.85rem;
+      margin-top: 0.75rem;
+    }
+
+    .info-box {
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      padding: 0.75rem 0.9rem;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 0.85rem;
+    }
+
+    .info-box p {
+      margin: 0 0 0.45rem;
+    }
+
+    .info-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .helper-line {
+      margin: 0.35rem 0 0;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+
+    .site-footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .site-footer p {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+
+    @media (max-width: 860px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .page {
+        padding: 1.5rem 0.9rem 2.5rem;
+      }
+
+      .panel {
+        padding: 0.9rem;
+      }
+
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-highlight {
+        grid-column: span 1;
+      }
+
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+
+      .expense-row {
+        grid-template-columns: 1fr 84px auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav class="topbar" aria-label="Navigation">
+      <div class="nav-links">
+        <a class="back-link" href="index.html">← Tools</a>
+        <a class="back-link" href="../index.html">Startseite</a>
+      </div>
+      <span class="topbar-meta">at-studium-budget.html</span>
+    </nav>
+
+    <header class="header">
+      <h1 class="title">Job &amp; Studium Budget (AT 2026)</h1>
+      <p class="lead">
+        Einfacher Rechner für die Frage: Was bleibt bei X Wochenstunden netto übrig, was fressen die Fixkosten und wie viele freie Stunden hat eine 168-Stunden-Woche danach wirklich noch?
+      </p>
+    </header>
+
+    <div class="notice" role="note">
+      <strong>Hinweis:</strong> Grobe Orientierung ohne Gewähr. Verbindliche Werte mit dem offiziellen Rechner prüfen:
+      <a href="https://bruttonetto.bmf.gv.at/" target="_blank" rel="noopener noreferrer">bruttonetto.bmf.gv.at</a>.
+      Sonderfälle wie Pendlerpauschale, Familienbonus Plus, E-Card-Gebühr oder der Zuschlag zum Verkehrsabsetzbetrag in der Arbeitnehmerveranlagung werden hier nicht einzeln berechnet.
+    </div>
+
+    <main class="main-grid">
+      <div class="col-inputs">
+        <section class="panel" aria-labelledby="income-heading">
+          <div class="panel-head">
+            <h2 id="income-heading" class="panel-title">Einkommen &amp; Arbeitszeit</h2>
+            <button type="button" class="btn" id="btn-reset">Zurücksetzen</button>
+          </div>
+
+          <div class="field">
+            <div class="field-label-row">
+              <label for="in-hours">Wochenstunden</label>
+              <span class="field-value" id="val-hours">38,5 h</span>
+            </div>
+            <input id="in-hours" type="range" min="0" max="40" step="0.5" value="38.5">
+          </div>
+
+          <div class="field">
+            <div class="mode-switch" role="group" aria-label="Eingabemodus">
+              <button type="button" class="mode-btn is-active" id="mode-monthly">Brutto monatlich</button>
+              <button type="button" class="mode-btn" id="mode-hourly">Stundenlohn brutto</button>
+            </div>
+
+            <div id="wrap-monthly">
+              <label for="in-brutto">Brutto pro Monat (EUR)</label>
+              <input id="in-brutto" type="number" min="0" max="30000" step="10" value="2800">
+            </div>
+
+            <div id="wrap-hourly" hidden>
+              <label for="in-hourly">Brutto pro Stunde (EUR)</label>
+              <input id="in-hourly" type="number" min="0" max="500" step="0.25" value="16.80">
+              <p class="helper-line" id="hourly-derived">Entspricht 2.800,48 € brutto/Monat (Wochenstunden × 4,33)</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="in-region">Sozialversicherung Bundesland</label>
+            <select id="in-region">
+              <option value="other">Andere Bundesländer (SV laufend 18,07 %)</option>
+              <option value="wien">Wien (SV laufend 18,32 % wegen WFB-Zuschlag)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="check-row">
+              <input id="in-14" type="checkbox" checked>
+              <span>14 Gehälter (inkl. 13. und 14. Bezug / Sonderzahlungen)</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="expenses-heading">
+          <div class="panel-head">
+            <h2 id="expenses-heading" class="panel-title">Fixkosten pro Monat</h2>
+            <button type="button" class="btn" id="btn-add-expense">+ Eintrag</button>
+          </div>
+
+          <div class="expense-list" id="expense-list"></div>
+
+          <div class="expense-sum">
+            <span>Fixkosten gesamt</span>
+            <strong id="out-expenses-total">0,00 €</strong>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="time-heading">
+          <div class="panel-head">
+            <h2 id="time-heading" class="panel-title">Zeitbudget</h2>
+            <span class="topbar-meta">Basis: 168 h / Woche</span>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="in-study">Studium (h / Woche)</label>
+              <input id="in-study" type="number" min="0" max="80" step="0.5" value="18">
+            </div>
+            <div class="field">
+              <label for="in-commute">Pendeln (h / Woche)</label>
+              <input id="in-commute" type="number" min="0" max="40" step="0.5" value="5">
+            </div>
+            <div class="field">
+              <label for="in-sleep">Schlaf (h / Nacht)</label>
+              <input id="in-sleep" type="number" min="0" max="14" step="0.5" value="7.5">
+            </div>
+            <div class="field">
+              <label for="in-daily">Alltag &amp; Haushalt (h / Tag)</label>
+              <input id="in-daily" type="number" min="0" max="12" step="0.5" value="2">
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-outputs">
+        <section class="panel" aria-labelledby="money-heading">
+          <div class="panel-head">
+            <h2 id="money-heading" class="panel-title">Ergebnis Finanzen (Näherung 2026)</h2>
+            <span class="topbar-meta" id="out-tax-badge">Tarif 2026</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi kpi-highlight">
+              <div class="kpi-label">Netto monatlich (laufend, ohne 13./14.)</div>
+              <div class="kpi-val" id="out-net-monthly">0,00 €</div>
+              <div class="kpi-sub" id="out-net-monthly-sub"></div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-label">13. Gehalt (netto)</div>
+              <div class="kpi-val" id="out-net-13">0,00 €</div>
+              <div class="kpi-sub" id="out-sub-13">inkl. Freibetrag 620 €</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-label">14. Gehalt (netto)</div>
+              <div class="kpi-val" id="out-net-14">0,00 €</div>
+              <div class="kpi-sub" id="out-sub-14">6 % LSt im Jahressechstel</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-label">Jahresnetto gesamt</div>
+              <div class="kpi-val" id="out-net-year">0,00 €</div>
+              <div class="kpi-sub" id="out-net-year-avg"></div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-label">Effektiver Netto-Stundenlohn</div>
+              <div class="kpi-val" id="out-net-hourly">0,00 €</div>
+              <div class="kpi-sub" id="out-net-hourly-sub">auf Basis 52 Wochen</div>
+            </div>
+
+            <div class="kpi kpi-highlight">
+              <div class="kpi-label">Restbetrag nach Fixkosten (laufender Monat)</div>
+              <div class="kpi-val" id="out-rest-monthly">0,00 €</div>
+              <div class="kpi-sub" id="out-rest-avg"></div>
+            </div>
+          </div>
+
+          <table class="breakdown-table" aria-label="Aufschlüsselung laufender Monat">
+            <thead>
+              <tr>
+                <th>Position (laufender Monat)</th>
+                <th>Betrag</th>
+              </tr>
+            </thead>
+            <tbody id="out-breakdown"></tbody>
+          </table>
+
+          <div class="alert-box" id="geringfuegig-box" hidden></div>
+
+          <div class="info-box">
+            <p>
+              <strong>Hinweis 13./14. Gehalt:</strong> Innerhalb des Jahressechstels sind 620 € pro Jahr lohnsteuerfrei, der Rest wird mit 6 % besteuert (SV-Satz 17,07 % getrennt mit eigener ALV-Staffel). Für sehr niedrige Sonderzahlungen gilt zusätzlich eine Freigrenze (2.100 €), die hier nicht separat abgebildet ist.
+            </p>
+            <p>
+              <strong>Beihilfen &amp; Zuverdienst:</strong> Bei Familienbeihilfe und Studienbeihilfe gelten eigene jährliche Einkommensgrenzen. Aktuelle Werte bitte direkt prüfen auf
+              <a href="https://www.stipendium.at/" target="_blank" rel="noopener noreferrer">stipendium.at</a>
+              bzw.
+              <a href="https://www.oesterreich.gv.at/" target="_blank" rel="noopener noreferrer">oesterreich.gv.at</a>.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="time-out-heading">
+          <div class="panel-head">
+            <h2 id="time-out-heading" class="panel-title">Freie Zeit pro Woche</h2>
+            <span class="topbar-meta" id="out-time-used">0 h verplant</span>
+          </div>
+
+          <div class="kpi" style="margin-bottom: 0.75rem;">
+            <div class="kpi-label">Übrig (168 h minus alle Blöcke)</div>
+            <div class="kpi-val" id="out-time-free">0,0 h</div>
+            <div class="kpi-sub" id="out-time-free-day"></div>
+          </div>
+
+          <div class="time-bar-wrap">
+            <div class="time-bar" id="time-bar" role="img" aria-label="Verteilung der 168 Wochenstunden"></div>
+            <div class="legend" id="time-legend"></div>
+          </div>
+
+          <div class="alert-box" id="time-alert" hidden></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>Läuft komplett lokal im Browser. Es werden keine Daten gesendet.</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+       * Oesterreich Steuer- und Sozialversicherungsparameter (Stand 2026)
+       * Alle Werte bewusst an einer Stelle gesammelt. Grobe Naeherung!
+       * Quellen-Gegencheck (Dezember 2026): bmf.gv.at, oesterreich.gv.at, oegk.at
+       * ===================================================================== */
+      var TAX_2026 = {
+        /* Geringfuegigkeitsgrenze 2026 (eingefroren auf Niveau 2025) */
+        geringfuegigkeitMonat: 551.10,
+
+        /* ASVG Hoechstbeitragsgrundlage 2026 */
+        hoechstbeitragsgrundlageMonat: 6930.00,
+        hoechstbeitragsgrundlageSZJahr: 13860.00,
+
+        /* Dienstnehmer-SV-Saetze inkl. vollem ALV-Beitrag (2,95 %) */
+        svLaufendOther: 0.1807,   /* Bundeslaender ausser Wien (WFB 0,5 %) */
+        svLaufendWien: 0.1832,    /* Wien (WFB DN-Anteil 0,75 % ab 2026) */
+        svSonderzahlung: 0.1707,  /* 13. und 14. Bezug (ohne KU/WFB) */
+
+        /* ALV-Staffel fuer niedrige Einkommen (gilt getrennt laufend & SZ) */
+        alvRegular: 0.0295,
+        alvStaffel: [
+          { max: 2225.00, rate: 0.00 },
+          { max: 2427.00, rate: 0.01 },
+          { max: 2630.00, rate: 0.02 }
+        ],
+
+        /* Lohnsteuer-Pauschalen & Absetzbetraege 2026 */
+        werbungskostenPauschaleJahr: 132.00,
+        verkehrsabsetzbetragJahr: 496.00,
+
+        /* Tarifstufen Jahreseinkommen 2026 (mit 1,733 % Inflationsanpassung) */
+        steuerStufen: [
+          { max: 13539.00, rate: 0.00 },
+          { max: 21992.00, rate: 0.20 },
+          { max: 36458.00, rate: 0.30 },
+          { max: 70365.00, rate: 0.40 },
+          { max: 104859.00, rate: 0.48 },
+          { max: 1000000.00, rate: 0.50 },
+          { max: Infinity, rate: 0.55 }
+        ],
+
+        /* Sonderzahlungen (13./14. Bezug innerhalb Jahressechstel) */
+        szFreibetragJahr: 620.00,
+        szSteuersatz: 0.06,
+
+        /* Stundenlohn -> Monatsbrutto Faktor */
+        wochenProMonat: 4.33
+      };
+
+      var STORAGE_KEY = "tools_at_studium_budget_v1";
+
+      var DEFAULT_STATE = {
+        hours: 38.5,
+        mode: "monthly",
+        bruttoMonthly: 2800,
+        bruttoHourly: 16.80,
+        region: "other",
+        has14: true,
+        expenses: [
+          { name: "Miete & Betriebskosten", amount: 650 },
+          { name: "Handy & Internet", amount: 35 },
+          { name: "Öffi-Ticket", amount: 31 },
+          { name: "Versicherung", amount: 45 },
+          { name: "Essen & Haushalt", amount: 280 },
+          { name: "Sonstiges", amount: 120 }
+        ],
+        studyHours: 18,
+        commuteHours: 5,
+        sleepPerNight: 7.5,
+        dailyPerDay: 2
+      };
+
+      function cloneDefaults() {
+        return {
+          hours: DEFAULT_STATE.hours,
+          mode: DEFAULT_STATE.mode,
+          bruttoMonthly: DEFAULT_STATE.bruttoMonthly,
+          bruttoHourly: DEFAULT_STATE.bruttoHourly,
+          region: DEFAULT_STATE.region,
+          has14: DEFAULT_STATE.has14,
+          expenses: DEFAULT_STATE.expenses.map(function (e) {
+            return { name: e.name, amount: e.amount };
+          }),
+          studyHours: DEFAULT_STATE.studyHours,
+          commuteHours: DEFAULT_STATE.commuteHours,
+          sleepPerNight: DEFAULT_STATE.sleepPerNight,
+          dailyPerDay: DEFAULT_STATE.dailyPerDay
+        };
+      }
+
+      function loadState() {
+        var base = cloneDefaults();
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return base;
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return base;
+          if (typeof parsed.hours === "number") base.hours = clamp(parsed.hours, 0, 40);
+          if (parsed.mode === "monthly" || parsed.mode === "hourly") base.mode = parsed.mode;
+          if (typeof parsed.bruttoMonthly === "number") base.bruttoMonthly = Math.max(0, parsed.bruttoMonthly);
+          if (typeof parsed.bruttoHourly === "number") base.bruttoHourly = Math.max(0, parsed.bruttoHourly);
+          if (parsed.region === "other" || parsed.region === "wien") base.region = parsed.region;
+          if (typeof parsed.has14 === "boolean") base.has14 = parsed.has14;
+          if (Array.isArray(parsed.expenses)) {
+            base.expenses = parsed.expenses
+              .filter(function (e) { return e && typeof e === "object"; })
+              .map(function (e) {
+                return {
+                  name: String(e.name || "").slice(0, 60),
+                  amount: Math.max(0, Number(e.amount) || 0)
+                };
+              });
+          }
+          if (typeof parsed.studyHours === "number") base.studyHours = clamp(parsed.studyHours, 0, 80);
+          if (typeof parsed.commuteHours === "number") base.commuteHours = clamp(parsed.commuteHours, 0, 40);
+          if (typeof parsed.sleepPerNight === "number") base.sleepPerNight = clamp(parsed.sleepPerNight, 0, 14);
+          if (typeof parsed.dailyPerDay === "number") base.dailyPerDay = clamp(parsed.dailyPerDay, 0, 12);
+        } catch (err) {
+          /* Ignore storage errors */
+        }
+        return base;
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          /* Ignore storage errors */
+        }
+      }
+
+      function clamp(v, min, max) {
+        return Math.min(max, Math.max(min, v));
+      }
+
+      function fmtEur(n) {
+        return n.toLocaleString("de-AT", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }) + " €";
+      }
+
+      function fmtNum(n, digits) {
+        return n.toLocaleString("de-AT", {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits
+        });
+      }
+
+      function fmtPct(rate) {
+        return (rate * 100).toLocaleString("de-AT", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }) + " %";
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      /* ALV-Satz anhand der Staffel 2026 */
+      function alvRateFor(amount) {
+        for (var i = 0; i < TAX_2026.alvStaffel.length; i++) {
+          if (amount <= TAX_2026.alvStaffel[i].max) {
+            return TAX_2026.alvStaffel[i].rate;
+          }
+        }
+        return TAX_2026.alvRegular;
+      }
+
+      /* Jahrestarifsteuer nach Stufen 2026 */
+      function calcAnnualIncomeTax(taxableBase) {
+        if (taxableBase <= 0) return 0;
+        var tax = 0;
+        var prevMax = 0;
+        for (var i = 0; i < TAX_2026.steuerStufen.length; i++) {
+          var stufe = TAX_2026.steuerStufen[i];
+          if (taxableBase <= prevMax) break;
+          var slice = Math.min(taxableBase, stufe.max) - prevMax;
+          tax += slice * stufe.rate;
+          prevMax = stufe.max;
+        }
+        return tax;
+      }
+
+      /* Komplette grobe Netto-Rechnung 2026 */
+      function calculateTax2026(bruttoMonthly, region, has14) {
+        var isGeringfuegig = bruttoMonthly > 0 && bruttoMonthly <= TAX_2026.geringfuegigkeitMonat;
+        var baseSvRate = region === "wien" ? TAX_2026.svLaufendWien : TAX_2026.svLaufendOther;
+
+        var svRateMonthly = 0;
+        var svMonthly = 0;
+        var lstMonthly = 0;
+        var netMonthly = 0;
+
+        if (bruttoMonthly > 0 && !isGeringfuegig) {
+          var alvM = alvRateFor(bruttoMonthly);
+          svRateMonthly = baseSvRate - (TAX_2026.alvRegular - alvM);
+          var svBaseM = Math.min(bruttoMonthly, TAX_2026.hoechstbeitragsgrundlageMonat);
+          svMonthly = svBaseM * svRateMonthly;
+
+          var annualBase = (bruttoMonthly - svMonthly) * 12 - TAX_2026.werbungskostenPauschaleJahr;
+          var rawAnnualTax = calcAnnualIncomeTax(Math.max(0, annualBase));
+          var annualTaxAfterVab = Math.max(0, rawAnnualTax - TAX_2026.verkehrsabsetzbetragJahr);
+          lstMonthly = annualTaxAfterVab / 12;
+          netMonthly = bruttoMonthly - svMonthly - lstMonthly;
+        } else {
+          netMonthly = bruttoMonthly;
+        }
+
+        /* Sonderzahlungen 13. und 14. Gehalt */
+        var sz13 = { brutto: 0, sv: 0, lst: 0, net: 0, svRate: 0 };
+        var sz14 = { brutto: 0, sv: 0, lst: 0, net: 0, svRate: 0 };
+
+        if (has14 && bruttoMonthly > 0) {
+          var szSvBaseCap = TAX_2026.hoechstbeitragsgrundlageSZJahr / 2;
+
+          if (isGeringfuegig) {
+            sz13 = { brutto: bruttoMonthly, sv: 0, lst: 0, net: bruttoMonthly, svRate: 0 };
+            sz14 = { brutto: bruttoMonthly, sv: 0, lst: 0, net: bruttoMonthly, svRate: 0 };
+          } else {
+            var alvSz = alvRateFor(bruttoMonthly);
+            var svRateSz = TAX_2026.svSonderzahlung - (TAX_2026.alvRegular - alvSz);
+            var svSz = Math.min(bruttoMonthly, szSvBaseCap) * svRateSz;
+            var bmgSz = Math.max(0, bruttoMonthly - svSz);
+
+            /* 13. Bezug nutzt zuerst den Freibetrag von 620 EUR/Jahr */
+            var remainingFb = Math.max(0, TAX_2026.szFreibetragJahr - bmgSz);
+            var taxable13 = Math.max(0, bmgSz - TAX_2026.szFreibetragJahr);
+            var lst13 = taxable13 * TAX_2026.szSteuersatz;
+
+            /* 14. Bezug nutzt eventuellen Rest des Freibetrags */
+            var taxable14 = Math.max(0, bmgSz - remainingFb);
+            var lst14 = taxable14 * TAX_2026.szSteuersatz;
+
+            sz13 = {
+              brutto: bruttoMonthly,
+              sv: svSz,
+              lst: lst13,
+              net: bruttoMonthly - svSz - lst13,
+              svRate: svRateSz
+            };
+            sz14 = {
+              brutto: bruttoMonthly,
+              sv: svSz,
+              lst: lst14,
+              net: bruttoMonthly - svSz - lst14,
+              svRate: svRateSz
+            };
+          }
+        }
+
+        var bruttoYear = bruttoMonthly * (has14 ? 14 : 12);
+        var netYear = netMonthly * 12 + sz13.net + sz14.net;
+
+        return {
+          isGeringfuegig: isGeringfuegig,
+          bruttoMonthly: bruttoMonthly,
+          svRateMonthly: svRateMonthly,
+          svMonthly: svMonthly,
+          lstMonthly: lstMonthly,
+          netMonthly: netMonthly,
+          sz13: sz13,
+          sz14: sz14,
+          bruttoYear: bruttoYear,
+          netYear: netYear,
+          netYearAvgMonthly: netYear / 12
+        };
+      }
+
+      var state = loadState();
+
+      var elHours = document.getElementById("in-hours");
+      var elValHours = document.getElementById("val-hours");
+      var elModeMonthly = document.getElementById("mode-monthly");
+      var elModeHourly = document.getElementById("mode-hourly");
+      var elWrapMonthly = document.getElementById("wrap-monthly");
+      var elWrapHourly = document.getElementById("wrap-hourly");
+      var elBrutto = document.getElementById("in-brutto");
+      var elHourly = document.getElementById("in-hourly");
+      var elHourlyDerived = document.getElementById("hourly-derived");
+      var elRegion = document.getElementById("in-region");
+      var el14 = document.getElementById("in-14");
+      var elExpenseList = document.getElementById("expense-list");
+      var elBtnAddExp = document.getElementById("btn-add-expense");
+      var elExpTotal = document.getElementById("out-expenses-total");
+      var elStudy = document.getElementById("in-study");
+      var elCommute = document.getElementById("in-commute");
+      var elSleep = document.getElementById("in-sleep");
+      var elDaily = document.getElementById("in-daily");
+      var elReset = document.getElementById("btn-reset");
+
+      var elNetMonthly = document.getElementById("out-net-monthly");
+      var elNetMonthlySub = document.getElementById("out-net-monthly-sub");
+      var elNet13 = document.getElementById("out-net-13");
+      var elSub13 = document.getElementById("out-sub-13");
+      var elNet14 = document.getElementById("out-net-14");
+      var elSub14 = document.getElementById("out-sub-14");
+      var elNetYear = document.getElementById("out-net-year");
+      var elNetYearAvg = document.getElementById("out-net-year-avg");
+      var elNetHourly = document.getElementById("out-net-hourly");
+      var elNetHourlySub = document.getElementById("out-net-hourly-sub");
+      var elRestMonthly = document.getElementById("out-rest-monthly");
+      var elRestAvg = document.getElementById("out-rest-avg");
+      var elBreakdown = document.getElementById("out-breakdown");
+      var elGeringBox = document.getElementById("geringfuegig-box");
+
+      var elTimeUsed = document.getElementById("out-time-used");
+      var elTimeFree = document.getElementById("out-time-free");
+      var elTimeFreeDay = document.getElementById("out-time-free-day");
+      var elTimeBar = document.getElementById("time-bar");
+      var elTimeLegend = document.getElementById("time-legend");
+      var elTimeAlert = document.getElementById("time-alert");
+
+      function syncControls() {
+        elHours.value = state.hours;
+        elValHours.textContent = fmtNum(state.hours, 1) + " h";
+        elBrutto.value = state.bruttoMonthly;
+        elHourly.value = state.bruttoHourly;
+        elRegion.value = state.region;
+        el14.checked = state.has14;
+        elStudy.value = state.studyHours;
+        elCommute.value = state.commuteHours;
+        elSleep.value = state.sleepPerNight;
+        elDaily.value = state.dailyPerDay;
+
+        var isHourly = state.mode === "hourly";
+        elModeMonthly.classList.toggle("is-active", !isHourly);
+        elModeHourly.classList.toggle("is-active", isHourly);
+        elWrapMonthly.hidden = isHourly;
+        elWrapHourly.hidden = !isHourly;
+
+        renderExpenseRows();
+      }
+
+      function renderExpenseRows() {
+        var html = [];
+        for (var i = 0; i < state.expenses.length; i++) {
+          var item = state.expenses[i];
+          html.push(
+            '<div class="expense-row" data-idx="' + i + '">' +
+              '<input type="text" data-exp-name="' + i + '" value="' + escapeHtml(item.name) + '" placeholder="Bezeichnung" aria-label="Kostenart">' +
+              '<input type="number" data-exp-amount="' + i + '" min="0" step="5" value="' + item.amount + '" aria-label="Betrag in Euro">' +
+              '<button type="button" class="btn btn-del" data-exp-del="' + i + '" title="Entfernen" aria-label="Eintrag entfernen">×</button>' +
+            "</div>"
+          );
+        }
+        elExpenseList.innerHTML = html.join("");
+
+        var nameInputs = elExpenseList.querySelectorAll("input[data-exp-name]");
+        var amtInputs = elExpenseList.querySelectorAll("input[data-exp-amount]");
+        var delBtns = elExpenseList.querySelectorAll("button[data-exp-del]");
+
+        for (var a = 0; a < nameInputs.length; a++) {
+          nameInputs[a].addEventListener("input", function () {
+            var idx = Number(this.getAttribute("data-exp-name"));
+            state.expenses[idx].name = this.value;
+            saveState();
+          });
+        }
+
+        for (var b = 0; b < amtInputs.length; b++) {
+          amtInputs[b].addEventListener("input", function () {
+            var idx = Number(this.getAttribute("data-exp-amount"));
+            state.expenses[idx].amount = Math.max(0, Number(this.value) || 0);
+            saveState();
+            updateOutputs();
+          });
+        }
+
+        for (var c = 0; c < delBtns.length; c++) {
+          delBtns[c].addEventListener("click", function () {
+            var idx = Number(this.getAttribute("data-exp-del"));
+            state.expenses.splice(idx, 1);
+            saveState();
+            renderExpenseRows();
+            updateOutputs();
+          });
+        }
+      }
+
+      function updateOutputs() {
+        elValHours.textContent = fmtNum(state.hours, 1) + " h";
+
+        var bruttoMonthly = state.mode === "hourly"
+          ? state.hours * TAX_2026.wochenProMonat * state.bruttoHourly
+          : state.bruttoMonthly;
+
+        elHourlyDerived.textContent = "Entspricht " + fmtEur(bruttoMonthly) + " brutto/Monat (Wochenstunden × 4,33)";
+
+        var res = calculateTax2026(bruttoMonthly, state.region, state.has14);
+
+        elNetMonthly.textContent = fmtEur(res.netMonthly);
+        if (res.bruttoMonthly > 0) {
+          var netRatio = (res.netMonthly / res.bruttoMonthly) * 100;
+          elNetMonthlySub.textContent = "ca. " + fmtNum(netRatio, 1) + " % vom Brutto (" + fmtEur(res.bruttoMonthly) + ")";
+        } else {
+          elNetMonthlySub.textContent = "Kein Bruttoeinkommen eingetragen";
+        }
+
+        if (state.has14) {
+          elNet13.textContent = fmtEur(res.sz13.net);
+          elNet14.textContent = fmtEur(res.sz14.net);
+          elSub13.textContent = res.isGeringfuegig ? "geringfügig: keine reguläre SV/LSt" : "SV " + fmtEur(res.sz13.sv) + ", LSt " + fmtEur(res.sz13.lst);
+          elSub14.textContent = res.isGeringfuegig ? "geringfügig: keine reguläre SV/LSt" : "SV " + fmtEur(res.sz14.sv) + ", LSt " + fmtEur(res.sz14.lst);
+        } else {
+          elNet13.textContent = "nicht aktiv";
+          elNet14.textContent = "nicht aktiv";
+          elSub13.textContent = "12 Bezüge ausgewählt";
+          elSub14.textContent = "12 Bezüge ausgewählt";
+        }
+
+        elNetYear.textContent = fmtEur(res.netYear);
+        elNetYearAvg.textContent = "Schnitt " + fmtEur(res.netYearAvgMonthly) + " / Monat";
+
+        var annualHours = state.hours * 52;
+        if (annualHours > 0 && res.netYear > 0) {
+          elNetHourly.textContent = fmtEur(res.netYear / annualHours);
+          elNetHourlySub.textContent = fmtNum(annualHours, 0) + " h / Jahr (inkl. 13./14.)";
+        } else {
+          elNetHourly.textContent = "0,00 €";
+          elNetHourlySub.textContent = "Wochenstunden > 0 setzen";
+        }
+
+        /* Fixkosten */
+        var expTotal = 0;
+        for (var i = 0; i < state.expenses.length; i++) {
+          expTotal += Math.max(0, Number(state.expenses[i].amount) || 0);
+        }
+        elExpTotal.textContent = fmtEur(expTotal);
+
+        var restMonthly = res.netMonthly - expTotal;
+        var restAvg = res.netYearAvgMonthly - expTotal;
+        elRestMonthly.textContent = fmtEur(restMonthly);
+        elRestMonthly.classList.toggle("is-neg", restMonthly < 0);
+        elRestMonthly.classList.toggle("is-pos", restMonthly >= 0);
+        elRestAvg.textContent = state.has14
+          ? "Mit 13./14. umgelegt auf 12 Monate: " + fmtEur(restAvg) + " / Monat"
+          : "Auf 12 Monate ohne Sonderzahlungen";
+
+        /* Breakdown table */
+        var rows = [
+          ["Brutto laufend", fmtEur(res.bruttoMonthly)],
+          ["Sozialversicherung (" + fmtPct(res.svRateMonthly) + ")", res.svMonthly > 0 ? "- " + fmtEur(res.svMonthly) : "0,00 €"],
+          ["Lohnsteuer (nach VAB " + fmtEur(TAX_2026.verkehrsabsetzbetragJahr / 12) + "/Mo)", res.lstMonthly > 0 ? "- " + fmtEur(res.lstMonthly) : "0,00 €"],
+          ["Netto laufend", fmtEur(res.netMonthly)]
+        ];
+        elBreakdown.innerHTML = rows.map(function (r) {
+          return "<tr><td>" + escapeHtml(r[0]) + "</td><td>" + escapeHtml(r[1]) + "</td></tr>";
+        }).join("");
+
+        /* Geringfuegigkeit note */
+        if (res.isGeringfuegig) {
+          elGeringBox.hidden = false;
+          elGeringBox.innerHTML =
+            "<strong>Geringfügigkeitsgrenze 2026 (" + fmtEur(TAX_2026.geringfuegigkeitMonat) + "/Monat):</strong> " +
+            "Unter dieser Grenze fallen für Dienstnehmer keine regulären SV-Beiträge (nur Unfallversicherung beim Dienstgeber) und keine Lohnsteuer an. " +
+            "Hinweis: Für Kranken- und Pensionsversicherung gibt es die Option der Selbstversicherung bei der ÖGK; bei mehreren geringfügigen Beschäftigungen zählt die monatliche Gesamtsumme.";
+        } else {
+          elGeringBox.hidden = true;
+        }
+
+        /* Zeitbudget */
+        var workH = state.hours;
+        var studyH = state.studyHours;
+        var commuteH = state.commuteHours;
+        var sleepH = state.sleepPerNight * 7;
+        var dailyH = state.dailyPerDay * 7;
+        var totalUsed = workH + studyH + commuteH + sleepH + dailyH;
+        var freeH = 168 - totalUsed;
+
+        elTimeUsed.textContent = fmtNum(totalUsed, 1) + " h verplant";
+        elTimeFree.textContent = fmtNum(freeH, 1) + " h";
+        elTimeFree.classList.toggle("is-neg", freeH < 0);
+        elTimeFree.classList.toggle("is-pos", freeH >= 15);
+        elTimeFreeDay.textContent = freeH >= 0
+          ? "Etwa " + fmtNum(freeH / 7, 1) + " h freie Zeit pro Tag"
+          : "Defizit von " + fmtNum(Math.abs(freeH) / 7, 1) + " h pro Tag";
+
+        var segs = [
+          { label: "Arbeit", h: workH, cls: "seg-work", color: "var(--bar-work)" },
+          { label: "Studium", h: studyH, cls: "seg-study", color: "var(--bar-study)" },
+          { label: "Pendeln", h: commuteH, cls: "seg-commute", color: "var(--bar-commute)" },
+          { label: "Schlaf", h: sleepH, cls: "seg-sleep", color: "var(--bar-sleep)" },
+          { label: "Alltag", h: dailyH, cls: "seg-daily", color: "var(--bar-daily)" },
+          { label: "Frei", h: Math.max(0, freeH), cls: "seg-free", color: "var(--bar-free)" }
+        ];
+        var barScale = Math.max(168, totalUsed);
+        elTimeBar.innerHTML = segs.map(function (s) {
+          var pct = (s.h / barScale) * 100;
+          return '<div class="seg ' + s.cls + '" style="width:' + pct.toFixed(2) + '%" title="' + escapeHtml(s.label) + ": " + fmtNum(s.h, 1) + ' h"></div>';
+        }).join("");
+
+        elTimeLegend.innerHTML = segs.map(function (s) {
+          return '<span class="legend-item"><span class="dot" style="background:' + s.color + '"></span>' + escapeHtml(s.label) + ": " + fmtNum(s.h, 1) + " h</span>";
+        }).join("");
+
+        if (freeH < 0) {
+          elTimeAlert.hidden = false;
+          elTimeAlert.textContent = "Warnung: Du verplanst " + fmtNum(Math.abs(freeH), 1) + " Stunden mehr, als eine Woche (168 h) hat. Reduziere Arbeitsstunden, Studium oder andere Blöcke.";
+        } else if (freeH < 10) {
+          elTimeAlert.hidden = false;
+          elTimeAlert.textContent = "Hinweis: Weniger als 10 freie Stunden pro Woche lassen kaum Puffer für Prüfungsphasen, Krankheit oder Erholung.";
+        } else {
+          elTimeAlert.hidden = true;
+        }
+      }
+
+      /* Event bindings */
+      elHours.addEventListener("input", function () {
+        state.hours = clamp(Number(this.value) || 0, 0, 40);
+        saveState();
+        updateOutputs();
+      });
+
+      elModeMonthly.addEventListener("click", function () {
+        state.mode = "monthly";
+        saveState();
+        syncControls();
+        updateOutputs();
+      });
+
+      elModeHourly.addEventListener("click", function () {
+        state.mode = "hourly";
+        saveState();
+        syncControls();
+        updateOutputs();
+      });
+
+      elBrutto.addEventListener("input", function () {
+        state.bruttoMonthly = Math.max(0, Number(this.value) || 0);
+        saveState();
+        updateOutputs();
+      });
+
+      elHourly.addEventListener("input", function () {
+        state.bruttoHourly = Math.max(0, Number(this.value) || 0);
+        saveState();
+        updateOutputs();
+      });
+
+      elRegion.addEventListener("change", function () {
+        state.region = this.value === "wien" ? "wien" : "other";
+        saveState();
+        updateOutputs();
+      });
+
+      el14.addEventListener("change", function () {
+        state.has14 = this.checked;
+        saveState();
+        updateOutputs();
+      });
+
+      elStudy.addEventListener("input", function () {
+        state.studyHours = clamp(Number(this.value) || 0, 0, 80);
+        saveState();
+        updateOutputs();
+      });
+
+      elCommute.addEventListener("input", function () {
+        state.commuteHours = clamp(Number(this.value) || 0, 0, 40);
+        saveState();
+        updateOutputs();
+      });
+
+      elSleep.addEventListener("input", function () {
+        state.sleepPerNight = clamp(Number(this.value) || 0, 0, 14);
+        saveState();
+        updateOutputs();
+      });
+
+      elDaily.addEventListener("input", function () {
+        state.dailyPerDay = clamp(Number(this.value) || 0, 0, 12);
+        saveState();
+        updateOutputs();
+      });
+
+      elBtnAddExp.addEventListener("click", function () {
+        state.expenses.push({ name: "Neuer Posten", amount: 0 });
+        saveState();
+        renderExpenseRows();
+        updateOutputs();
+      });
+
+      elReset.addEventListener("click", function () {
+        state = cloneDefaults();
+        saveState();
+        syncControls();
+        updateOutputs();
+      });
+
+      syncControls();
+      updateOutputs();
+    })();
+  </script>
+</body>
+</html>

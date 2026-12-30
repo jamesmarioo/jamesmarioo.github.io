@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incident Triage Demo | Aleksa Vekić</title>
+  <meta name="description" content="Client-side deterministic IT ticket redaction, rule-based security scoring, priority routing, and first-reply drafting demo mirroring ticket-triage-ai.">
+  <meta name="theme-color" content="#0d0f11">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0f11'/%3E%3Cpath d='M3 10h6v12h5V10h5v12h4V10h6' fill='none' stroke='%23e0a458' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0d0f11;
+      --surface: #14171a;
+      --surface-elevated: #191d22;
+      --border: #23272d;
+      --border-strong: #313740;
+      --text: #eceae4;
+      --text-muted: #9aa0a6;
+      --text-tertiary: #6c737c;
+      --accent: #e0a458;
+      --accent-soft: rgba(224, 164, 88, 0.14);
+
+      --p1: #d96b5c;
+      --p1-bg: rgba(217, 107, 92, 0.14);
+      --p1-border: rgba(217, 107, 92, 0.4);
+      --p2: #e0a458;
+      --p2-bg: rgba(224, 164, 88, 0.14);
+      --p2-border: rgba(224, 164, 88, 0.4);
+      --p3: #7da3c4;
+      --p3-bg: rgba(125, 163, 196, 0.14);
+      --p3-border: rgba(125, 163, 196, 0.38);
+      --p4: #9aa0a6;
+      --p4-bg: rgba(154, 160, 166, 0.12);
+      --p4-border: rgba(154, 160, 166, 0.32);
+
+      --font-serif: Georgia, Cambria, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-text-size-adjust: 100%;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    ::selection {
+      background-color: rgba(224, 164, 88, 0.24);
+      color: var(--text);
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 0.45rem 0.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      text-decoration: none;
+      z-index: 20;
+    }
+
+    .skip-link:focus {
+      left: 1rem;
+      top: 1rem;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2.75rem 1.5rem 4rem;
+    }
+
+    /* Top navigation */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding-bottom: 1.15rem;
+      margin-bottom: 2.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.55rem 1.25rem;
+      min-width: 0;
+    }
+
+    .nav-link {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      padding-bottom: 2px;
+      transition: color 150ms ease, border-color 150ms ease;
+    }
+
+    .nav-link:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+    }
+
+    .lang-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid transparent;
+      padding: 0.2rem 0.15rem;
+      color: var(--text-tertiary);
+      font-family: inherit;
+      font-size: inherit;
+      letter-spacing: inherit;
+      cursor: pointer;
+      transition: color 150ms ease, border-color 150ms ease;
+    }
+
+    .lang-btn:hover {
+      color: var(--text);
+    }
+
+    .lang-btn.is-active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+
+    .lang-sep {
+      color: #444b54;
+      user-select: none;
+    }
+
+    /* Header */
+    .hero {
+      margin-bottom: 2rem;
+    }
+
+    .eyebrow {
+      margin: 0 0 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(1.85rem, 4.5vw, 2.4rem);
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+
+    .lead {
+      margin: 0.85rem 0 0;
+      max-width: 68ch;
+      font-size: 0.96875rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    /* Pipeline strip */
+    .pipeline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      margin-top: 1.25rem;
+      padding: 0.75rem 0.95rem;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .pipe-step {
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .pipe-arrow {
+      color: var(--accent);
+      user-select: none;
+    }
+
+    /* Section chrome */
+    .section {
+      padding-top: 1.75rem;
+      margin-top: 1.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: 1.25rem;
+      line-height: 1.25;
+      color: var(--text);
+    }
+
+    .section-meta {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+
+    /* Example selector grid */
+    .examples-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 0.7rem;
+    }
+
+    .example-card {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      width: 100%;
+      padding: 0.85rem 0.95rem;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 150ms ease, background-color 150ms ease;
+      font-family: inherit;
+    }
+
+    .example-card:hover {
+      border-color: var(--border-strong);
+      background-color: var(--surface-elevated);
+    }
+
+    .example-card.is-active {
+      border-color: var(--accent);
+      background-color: var(--surface-elevated);
+    }
+
+    .example-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      width: 100%;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .example-cat {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-tertiary);
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    .example-title {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 500;
+      line-height: 1.38;
+      color: var(--text);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      line-height: 1.3;
+      padding: 0.16rem 0.48rem;
+      border: 1px solid var(--border);
+      background-color: var(--surface-elevated);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .badge-p1 {
+      color: var(--p1);
+      background-color: var(--p1-bg);
+      border-color: var(--p1-border);
+    }
+
+    .badge-p2 {
+      color: var(--p2);
+      background-color: var(--p2-bg);
+      border-color: var(--p2-border);
+    }
+
+    .badge-p3 {
+      color: var(--p3);
+      background-color: var(--p3-bg);
+      border-color: var(--p3-border);
+    }
+
+    .badge-p4 {
+      color: var(--p4);
+      background-color: var(--p4-bg);
+      border-color: var(--p4-border);
+    }
+
+    .badge-flag {
+      color: var(--p1);
+      background-color: var(--p1-bg);
+      border-color: var(--p1-border);
+    }
+
+    .badge-accent {
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border-color: rgba(224, 164, 88, 0.35);
+    }
+
+    /* Custom input form */
+    .composer {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.1rem;
+    }
+
+    .field {
+      margin-bottom: 0.9rem;
+    }
+
+    .field-label {
+      display: block;
+      margin-bottom: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .input,
+    .textarea {
+      width: 100%;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      padding: 0.65rem 0.75rem;
+      border-radius: 0;
+      transition: border-color 150ms ease;
+    }
+
+    .input:focus,
+    .textarea:focus {
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .textarea {
+      min-height: 118px;
+      resize: vertical;
+    }
+
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .btn {
+      appearance: none;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.3;
+      padding: 0.55rem 1rem;
+      border: 1px solid var(--border-strong);
+      background-color: var(--surface-elevated);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #0d0f11;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background-color: #eab36c;
+      border-color: #eab36c;
+      color: #0d0f11;
+    }
+
+    .btn-sm {
+      padding: 0.25rem 0.55rem;
+      font-size: 0.72rem;
+    }
+
+    .btn-copy.is-copied {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .composer-hint {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-tertiary);
+    }
+
+    /* Results dashboard */
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.7rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .kpi-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.85rem 0.9rem;
+      min-width: 0;
+    }
+
+    .kpi-label {
+      margin: 0 0 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    .kpi-sub {
+      margin: 0.25rem 0 0;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.05rem 1.15rem;
+      margin-bottom: 1rem;
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.02em;
+    }
+
+    .flags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .warning-banner {
+      padding: 0.65rem 0.85rem;
+      margin-bottom: 0.9rem;
+      background-color: var(--p1-bg);
+      border: 1px solid var(--p1-border);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .redacted-preview {
+      margin: 0;
+      padding: 0.85rem;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--text);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .redacted-token {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(224, 164, 88, 0.35);
+      padding: 0.05rem 0.25rem;
+      font-weight: 600;
+    }
+
+    .ip-note {
+      margin: 0.75rem 0 0;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .badge-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .rules-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .rule-item {
+      padding: 0.65rem 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .rule-item:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .rule-item:last-child {
+      padding-bottom: 0;
+    }
+
+    .rule-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.65rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .rule-name {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .rule-desc {
+      margin: 0;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .rule-evidence {
+      margin: 0.2rem 0 0;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-tertiary);
+      overflow-wrap: anywhere;
+    }
+
+    /* Checklist & commands */
+    .checklist {
+      margin: 0 0 1rem;
+      padding-left: 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.58;
+    }
+
+    .checklist li {
+      margin-bottom: 0.4rem;
+    }
+
+    .checklist li:last-child {
+      margin-bottom: 0;
+    }
+
+    .cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .cmd-block {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .cmd-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.45rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--surface-elevated);
+    }
+
+    .cmd-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .cmd-code {
+      margin: 0;
+      padding: 0.7rem 0.8rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre;
+    }
+
+    .reply-box {
+      margin: 0;
+      padding: 0.9rem;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      line-height: 1.62;
+      color: var(--text);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .empty-state {
+      padding: 1.25rem;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-tertiary);
+    }
+
+    /* Footer */
+    .site-footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .site-footer p {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+
+    .site-footer a {
+      color: var(--text-muted);
+      text-decoration: underline;
+      text-decoration-color: rgba(236, 234, 228, 0.25);
+      text-underline-offset: 3px;
+    }
+
+    .site-footer a:hover {
+      color: var(--accent);
+      text-decoration-color: var(--accent);
+    }
+
+    @media (max-width: 760px) {
+      .result-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .page {
+        padding: 1.75rem 1rem 3rem;
+      }
+
+      .topbar {
+        margin-bottom: 1.75rem;
+      }
+
+      .examples-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .result-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel,
+      .composer {
+        padding: 0.9rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nav-link,
+      .lang-btn,
+      .example-card,
+      .input,
+      .textarea,
+      .btn {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+
+  <div class="page">
+    <header>
+      <nav class="topbar" aria-label="Navigation" data-i18n-aria="nav_label">
+        <div class="nav-links">
+          <a class="nav-link" href="../index.html">← Aleksa Vekić</a>
+          <a class="nav-link" href="../tools/index.html" data-i18n="nav_tools">Tools</a>
+          <a class="nav-link" href="https://github.com/jamesmarioo/ticket-triage-ai" target="_blank" rel="noopener noreferrer">GitHub: ticket-triage-ai</a>
+        </div>
+        <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="lang_label">
+          <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <button type="button" class="lang-btn" data-lang="de" aria-pressed="false">DE</button>
+        </div>
+      </nav>
+
+      <div class="hero">
+        <p class="eyebrow" data-i18n="eyebrow">Offline Interactive Demo</p>
+        <h1 class="title" data-i18n="page_title">Incident Triage Pipeline</h1>
+        <p class="lead" data-i18n="lead">
+          Paste a raw IT support ticket or pick a scenario to see secret redaction, deterministic security and priority scoring (P1 to P4), category routing, diagnostic commands, and a draft first reply. Everything runs locally and deterministically in your browser with zero backend or LLM calls, mirroring the offline default of ticket-triage-ai.
+        </p>
+
+        <div class="pipeline" aria-label="Pipeline stages" data-i18n-aria="pipeline_label">
+          <span class="pipe-step" data-i18n="pipe_1">Raw Ticket</span>
+          <span class="pipe-arrow" aria-hidden="true">-&gt;</span>
+          <span class="pipe-step" data-i18n="pipe_2">Secret Redaction</span>
+          <span class="pipe-arrow" aria-hidden="true">-&gt;</span>
+          <span class="pipe-step" data-i18n="pipe_3">Security &amp; P1-P4 Rules</span>
+          <span class="pipe-arrow" aria-hidden="true">-&gt;</span>
+          <span class="pipe-step" data-i18n="pipe_4">Diagnostics</span>
+          <span class="pipe-arrow" aria-hidden="true">-&gt;</span>
+          <span class="pipe-step" data-i18n="pipe_5">First-Reply Draft</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="section" aria-labelledby="examples-heading">
+        <div class="section-head">
+          <h2 id="examples-heading" class="section-title" data-i18n="examples_heading">Example Tickets</h2>
+          <span class="section-meta" data-i18n="examples_meta">5 realistic scenarios</span>
+        </div>
+        <div id="examples-grid" class="examples-grid"></div>
+      </section>
+
+      <section class="section" aria-labelledby="input-heading">
+        <div class="section-head">
+          <h2 id="input-heading" class="section-title" data-i18n="input_heading">Custom Ticket Input</h2>
+          <span class="section-meta" data-i18n="input_meta">Local only · no data leaves browser</span>
+        </div>
+
+        <form id="ticket-form" class="composer" novalidate>
+          <div class="field">
+            <label class="field-label" for="ticket-subject" data-i18n="subject_label">Subject</label>
+            <input id="ticket-subject" class="input" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="subject_placeholder" placeholder="e.g. Suspicious admin login or DNS failure at branch office">
+          </div>
+          <div class="field">
+            <label class="field-label" for="ticket-body" data-i18n="body_label">Raw Ticket Text</label>
+            <textarea id="ticket-body" class="textarea" spellcheck="false" data-i18n-placeholder="body_placeholder" placeholder="Paste the raw ticket body here. Fake tokens like sk-proj-..., Bearer eyJ..., passwords, or internal IPs are processed locally."></textarea>
+          </div>
+          <div class="composer-actions">
+            <button type="submit" id="analyze-btn" class="btn btn-primary" data-i18n="analyze_btn">Analyze Ticket</button>
+            <button type="button" id="clear-btn" class="btn" data-i18n="clear_btn">Clear</button>
+            <span class="composer-hint" data-i18n="composer_hint">Try adding "ransomware" or a fake Bearer token.</span>
+          </div>
+        </form>
+      </section>
+
+      <section class="section" aria-labelledby="results-heading">
+        <div class="section-head">
+          <h2 id="results-heading" class="section-title" data-i18n="results_heading">Triage Output</h2>
+          <span id="results-meta" class="section-meta">offline-rules</span>
+        </div>
+
+        <div id="results-root"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p data-i18n="footer_note">Runs 100% locally in your browser. Zero network requests, zero cookies, zero tracking.</p>
+      <p><a href="https://github.com/jamesmarioo/ticket-triage-ai" target="_blank" rel="noopener noreferrer">github.com/jamesmarioo/ticket-triage-ai</a></p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "aleksa_site_lang";
+      var state = {
+        lang: "en",
+        activeExampleId: "ex1",
+        subject: "",
+        body: "",
+        sourceMode: "example",
+        lastResult: null
+      };
+
+      var UI = {
+        en: {
+          page_meta_title: "Incident Triage Demo | Aleksa Vekić",
+          skip: "Skip to content",
+          nav_label: "Navigation",
+          nav_tools: "Tools",
+          lang_label: "Language",
+          eyebrow: "Offline Interactive Demo",
+          page_title: "Incident Triage Pipeline",
+          lead: "Paste a raw IT support ticket or pick a scenario to see secret redaction, deterministic security and priority scoring (P1 to P4), category routing, diagnostic commands, and a draft first reply. Everything runs locally and deterministically in your browser with zero backend or LLM calls, mirroring the offline default of ticket-triage-ai.",
+          pipeline_label: "Pipeline stages",
+          pipe_1: "Raw Ticket",
+          pipe_2: "Secret Redaction",
+          pipe_3: "Security & P1-P4 Rules",
+          pipe_4: "Diagnostics",
+          pipe_5: "First-Reply Draft",
+          examples_heading: "Example Tickets",
+          examples_meta: "5 realistic scenarios",
+          input_heading: "Custom Ticket Input",
+          input_meta: "Local only · no data leaves browser",
+          subject_label: "Subject",
+          subject_placeholder: "e.g. Suspicious admin login or DNS failure at branch office",
+          body_label: "Raw Ticket Text",
+          body_placeholder: "Paste the raw ticket body here. Fake tokens like sk-proj-..., Bearer eyJ..., passwords, or internal IPs are processed locally.",
+          analyze_btn: "Analyze Ticket",
+          clear_btn: "Clear",
+          composer_hint: "Try adding \"ransomware\" or a fake Bearer token.",
+          results_heading: "Triage Output",
+          footer_note: "Runs 100% locally in your browser. Zero network requests, zero cookies, zero tracking.",
+          kpi_priority: "Priority",
+          kpi_sla: "SLA Target",
+          kpi_category: "Category",
+          kpi_queue: "Suggested Queue",
+          kpi_redactions: "Secrets Redacted",
+          review_badge: "Human review required",
+          security_flag_badge: "Security signal active",
+          injection_warning: "Possible prompt-injection attempt detected: ticket text contains instructions aimed at the triage system. These lines are ignored by deterministic rules.",
+          panel_sanitized: "Sanitized Ticket Preview",
+          no_redactions: "No secrets matched redaction patterns.",
+          redactions_found: "{n} item(s) redacted before classification",
+          internal_ips_label: "Internal RFC1918 IPv4 noted (kept readable, flagged for log review):",
+          panel_rules: "Matched Rules Trace",
+          panel_diagnostics: "Diagnostic Checklist & Commands",
+          panel_reply: "Draft First Reply",
+          copy: "Copy",
+          copied: "Copied",
+          empty_state: "Enter a subject or ticket text and click \"Analyze Ticket\", or select one of the 5 example tickets above.",
+          business_hours: "business hours",
+          round_the_clock: "24/7 on-call",
+          first_response: "First response",
+          resolution: "Resolution",
+          mode_offline: "offline deterministic",
+          example_source: "example",
+          custom_source: "custom input",
+          priority_names: {
+            P1: "P1 Critical",
+            P2: "P2 High",
+            P3: "P3 Normal",
+            P4: "P4 Low"
+          },
+          categories: {
+            security: "Security / IAM",
+            network: "Network & DNS",
+            identity_m365: "Identity / M365",
+            storage_backup: "Storage & Backup",
+            business_apps: "Business Apps & Permissions",
+            hardware: "Hardware & Endpoint",
+            general: "General Service Desk"
+          },
+          severity_labels: {
+            critical: "critical",
+            high: "high",
+            medium: "medium",
+            scope: "scope",
+            default: "baseline"
+          }
+        },
+        de: {
+          page_meta_title: "Incident-Triage-Demo | Aleksa Vekić",
+          skip: "Zum Inhalt springen",
+          nav_label: "Navigation",
+          nav_tools: "Tools",
+          lang_label: "Sprache",
+          eyebrow: "Offline-Demo im Browser",
+          page_title: "Incident-Triage-Pipeline",
+          lead: "Füge ein rohes IT-Support-Ticket ein oder wähle ein Szenario, um Secret-Redaktion, regelbasierte Security- und Prioritätsbewertung (P1 bis P4), Kategorie-Routing, Diagnosebefehle und einen Antwortentwurf zu sehen. Alles läuft deterministisch und lokal im Browser ohne Backend oder LLM-Aufrufe, analog zum Offline-Standard von ticket-triage-ai.",
+          pipeline_label: "Pipeline-Schritte",
+          pipe_1: "Rohticket",
+          pipe_2: "Secret-Redaktion",
+          pipe_3: "Security & P1-P4-Regeln",
+          pipe_4: "Diagnose",
+          pipe_5: "Antwortentwurf",
+          examples_heading: "Beispiel-Tickets",
+          examples_meta: "5 praxisnahe Szenarien",
+          input_heading: "Eigenes Ticket testen",
+          input_meta: "Nur lokal · keine Daten verlassen den Browser",
+          subject_label: "Betreff",
+          subject_placeholder: "z. B. Verdächtiger Admin-Login oder DNS-Ausfall im Standort",
+          body_label: "Rohtext des Tickets",
+          body_placeholder: "Rohtext hier einfügen. Test-Tokens wie sk-proj-..., Bearer eyJ..., Passwörter oder interne IPs werden lokal verarbeitet.",
+          analyze_btn: "Ticket analysieren",
+          clear_btn: "Leeren",
+          composer_hint: "Tipp: \"ransomware\" oder ein Fake-Bearer-Token eingeben.",
+          results_heading: "Triage-Ergebnis",
+          footer_note: "Läuft komplett lokal im Browser. Keine Netzwerkabfragen, keine Cookies, kein Tracking.",
+          kpi_priority: "Priorität",
+          kpi_sla: "SLA-Ziel",
+          kpi_category: "Kategorie",
+          kpi_queue: "Queue",
+          kpi_redactions: "Redigierte Secrets",
+          review_badge: "Manuelle Prüfung nötig",
+          security_flag_badge: "Security-Signal aktiv",
+          injection_warning: "Möglicher Prompt-Injection-Versuch erkannt: Der Tickettext enthält Anweisungen an das Triage-System. Deterministische Regeln ignorieren diese Zeilen.",
+          panel_sanitized: "Bereinigte Ticket-Vorschau",
+          no_redactions: "Keine Secrets in den Redaktionsmustern gefunden.",
+          redactions_found: "{n} Eintrag/Einträge vor der Klassifizierung redigiert",
+          internal_ips_label: "Interne RFC1918-IPv4 erkannt (lesbar gelassen, für Log-Prüfung markiert):",
+          panel_rules: "Ausgelöste Regeln",
+          panel_diagnostics: "Diagnose-Checkliste & Befehle",
+          panel_reply: "Erster Antwortentwurf",
+          copy: "Kopieren",
+          copied: "Kopiert",
+          empty_state: "Betreff oder Tickettext eingeben und \"Ticket analysieren\" klicken, oder oben eines der 5 Beispiel-Tickets wählen.",
+          business_hours: "Geschäftszeiten",
+          round_the_clock: "24/7 Bereitschaft",
+          first_response: "Erstreaktion",
+          resolution: "Lösung",
+          mode_offline: "offline deterministisch",
+          example_source: "Beispiel",
+          custom_source: "Eigene Eingabe",
+          priority_names: {
+            P1: "P1 Kritisch",
+            P2: "P2 Hoch",
+            P3: "P3 Normal",
+            P4: "P4 Niedrig"
+          },
+          categories: {
+            security: "Security / IAM",
+            network: "Network & DNS",
+            identity_m365: "Identity / M365",
+            storage_backup: "Storage & Backup",
+            business_apps: "Business Apps & Permissions",
+            hardware: "Hardware & Endpoint",
+            general: "Allgemeiner Service Desk"
+          },
+          severity_labels: {
+            critical: "kritisch",
+            high: "hoch",
+            medium: "mittel",
+            scope: "Reichweite",
+            default: "Basis"
+          }
+        }
+      };
+
+      var SLA_POLICY = {
+        P1: { firstEn: "15 min", resEn: "4 h", firstDe: "15 Min.", resDe: "4 Std.", businessHoursOnly: false },
+        P2: { firstEn: "60 min", resEn: "8 h", firstDe: "60 Min.", resDe: "8 Std.", businessHoursOnly: false },
+        P3: { firstEn: "4 h", resEn: "24 h", firstDe: "4 Std.", resDe: "24 Std.", businessHoursOnly: true },
+        P4: { firstEn: "8 h", resEn: "80 h", firstDe: "8 Std.", resDe: "80 Std.", businessHoursOnly: true }
+      };
+
+      var QUEUES = {
+        security: "security-operations",
+        network: "network-operations",
+        identity_m365: "identity-access",
+        storage_backup: "infrastructure-storage",
+        business_apps: "application-support",
+        hardware: "desktop-support",
+        general: "service-desk"
+      };
+
+      var EXAMPLES = [
+        {
+          id: "ex1",
+          expectedPriority: "P1",
+          category: "security",
+          title: {
+            en: "Suspicious AD Admin Login + Leaked API Key",
+            de: "Verdächtiger AD-Admin-Login + geleakter API-Key"
+          },
+          subject: {
+            en: "URGENT: Unauthorized Domain Admin login and leaked API key in public repo",
+            de: "DRINGEND: Unbefugter Domain-Admin-Login und API-Key im öffentlichen Repo"
+          },
+          body: {
+            en: "Monitoring flagged multiple failed Kerberos/NTLM attempts followed by a successful sign-in for adm.m.hofer from an unknown IP at 03:14 CET. A colleague also spotted our integration key pasted in a public GitHub issue:\nAPI_KEY=sk-proj-DUMMY0000000000000000EXAMPLE99\nAuthorization: Bearer eyJhbGciOiJIUzI1NiJ9.dummy.sig\nAffected jump host: 10.20.1.44. Nobody on call initiated this login.",
+            de: "Das Monitoring hat mehrere fehlgeschlagene Anmeldeversuche und danach einen erfolgreichen Login für adm.m.hofer von einer unbekannten IP um 03:14 MEZ gemeldet. Außerdem wurde unser Integrations-Key in einem öffentlichen GitHub-Issue entdeckt:\nAPI_KEY=sk-proj-DUMMY0000000000000000EXAMPLE99\nAuthorization: Bearer eyJhbGciOiJIUzI1NiJ9.dummy.sig\nBetroffener Jump-Host: 10.20.1.44. Niemand aus der Bereitschaft hat diesen Login ausgelöst."
+          },
+          customChecklist: {
+            en: [
+              "Disable the affected admin account and revoke active Kerberos/Entra sessions right away.",
+              "Rotate the exposed API key and Bearer token at the provider before cleaning up git/issue history.",
+              "Review Security Event Logs (4625 failed / 4624 successful logon) on the DC and jump host 10.20.1.44.",
+              "Preserve logs for the incident timeline and notify the on-call lead (GDPR 72h check if personal data was touched)."
+            ],
+            de: [
+              "Betroffenes Admin-Konto sofort deaktivieren und aktive Kerberos-/Entra-Sitzungen widerrufen.",
+              "Exponierten API-Key und Bearer-Token direkt beim Anbieter rotieren, bevor die Git-/Issue-Historie bereinigt wird.",
+              "Security Event Logs (4625 fehlgeschlagen / 4624 erfolgreich) am DC und Jump-Host 10.20.1.44 prüfen.",
+              "Logs für die Incident-Timeline sichern und Bereitschaftsleitung informieren (DSGVO-72h-Prüfung bei personenbezogenen Daten)."
+            ]
+          },
+          customCommands: [
+            {
+              labelEn: "Security log: failed (4625) and successful (4624) logons",
+              labelDe: "Security-Log: fehlgeschlagene (4625) und erfolgreiche (4624) Logins",
+              code: "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625,4624} -MaxEvents 40 | Select-Object TimeCreated, Id, @{n='User';e={$_.Properties[5].Value}}, @{n='SourceIP';e={$_.Properties[18].Value}}"
+            },
+            {
+              labelEn: "Inspect AD admin account state and last logon",
+              labelDe: "AD-Admin-Konto und letzten Login prüfen",
+              code: "Get-ADUser -Identity 'adm.m.hofer' -Properties LockedOut, LastLogonDate, PasswordLastSet, Enabled"
+            },
+            {
+              labelEn: "Contain account (confirm with incident lead first)",
+              labelDe: "Konto sperren (vorher kurz mit Incident-Lead abstimmen)",
+              code: "Disable-ADAccount -Identity 'adm.m.hofer'"
+            }
+          ]
+        },
+        {
+          id: "ex2",
+          expectedPriority: "P2",
+          category: "network",
+          title: {
+            en: "Remote Office VPN Connected, Internal DNS Fails",
+            de: "Außenstelle VPN verbunden, internes DNS fällt aus"
+          },
+          subject: {
+            en: "Graz branch office: VPN connected for entire team, internal DNS fails",
+            de: "Standort Graz: VPN für gesamtes Team verbunden, internes DNS löst nicht auf"
+          },
+          body: {
+            en: "Since 08:40 our whole team in the Graz remote office can connect to the VPN gateway, and public websites load fine. However, internal hostnames like intranet.example.local and \\\\fs01.example.local fail to resolve. DNS server pushed to clients is 10.20.0.10.",
+            de: "Seit 08:40 kommt unser gesamtes Team in der Außenstelle Graz ins VPN und öffentliche Websites laden normal. Interne Hostnamen wie intranet.example.local und \\\\fs01.example.local lassen sich aber nicht auflösen. Als DNS-Server wird 10.20.0.10 zugewiesen."
+          },
+          customChecklist: {
+            en: [
+              "Confirm scope: affects multiple users in the Graz branch office over VPN while public internet works.",
+              "Test direct DNS query against internal DNS 10.20.0.10 and verify TCP/UDP port 53 reachability through the tunnel.",
+              "Check which DNS servers and search suffix are assigned to the active VPN adapter.",
+              "Flush local DNS client cache and compare split-tunnel route table with the firewall policy."
+            ],
+            de: [
+              "Reichweite bestätigen: betrifft mehrere User in der Außenstelle Graz über VPN, öffentliches Internet läuft.",
+              "Direkte DNS-Abfrage gegen 10.20.0.10 testen und TCP/UDP-Port 53 durch den Tunnel prüfen.",
+              "Zugewiesene DNS-Server und Suchsuffix am aktiven VPN-Adapter kontrollieren.",
+              "Lokalen DNS-Cache leeren und Split-Tunnel-Routen mit der Firewall-Policy abgleichen."
+            ]
+          },
+          customCommands: [
+            {
+              labelEn: "Resolve internal FQDN against default and internal DNS",
+              labelDe: "Internen FQDN gegen Standard- und internen DNS testen",
+              code: "Resolve-DnsName -Name 'intranet.example.local' -Server 10.20.0.10 -ErrorAction Continue"
+            },
+            {
+              labelEn: "Check TCP port 53 reachability through VPN tunnel",
+              labelDe: "Erreichbarkeit von TCP-Port 53 durch den VPN-Tunnel testen",
+              code: "Test-NetConnection -ComputerName 10.20.0.10 -Port 53"
+            },
+            {
+              labelEn: "Inspect IPv4 DNS server assignment per interface",
+              labelDe: "IPv4-DNS-Server je Netzwerkadapter anzeigen",
+              code: "Get-DnsClientServerAddress -AddressFamily IPv4"
+            },
+            {
+              labelEn: "Flush local DNS cache and retry",
+              labelDe: "Lokalen DNS-Cache leeren",
+              code: "Clear-DnsClientCache"
+            }
+          ]
+        },
+        {
+          id: "ex3",
+          expectedPriority: "P3",
+          category: "identity_m365",
+          title: {
+            en: "M365 Outlook & Teams Login Loop After Password Change",
+            de: "M365 Outlook- & Teams-Login-Schleife nach Passwortwechsel"
+          },
+          subject: {
+            en: "Outlook and Teams stuck in login loop after password change",
+            de: "Outlook und Teams hängen nach Passwortwechsel in Login-Schleife"
+          },
+          body: {
+            en: "I changed my domain password yesterday evening. On the web portal everything works, but desktop Outlook and Teams keep asking me to sign in again every few minutes. Only my Windows laptop seems affected. Hostname: NB-AT-042.",
+            de: "Ich habe gestern Abend mein Domänenpasswort geändert. Im Webportal funktioniert alles, aber Outlook und Teams am Desktop fragen mich alle paar Minuten wieder nach der Anmeldung. Betroffen ist nur mein Windows-Laptop (NB-AT-042)."
+          },
+          customChecklist: {
+            en: [
+              "Verify Azure/Entra ID join and Primary Refresh Token (PRT) health with dsregcmd.",
+              "Inspect stored Windows Credential Manager entries for stale Office/ADAL/M365 tokens.",
+              "Sign out cleanly from Office apps, clear cached Teams/Identity tokens, and check Entra sign-in logs for conditional access errors.",
+              "Verify time sync (W32Time) on the endpoint if token refresh keeps failing."
+            ],
+            de: [
+              "Azure/Entra-ID-Join und Status des Primary Refresh Tokens (PRT) mit dsregcmd prüfen.",
+              "Gespeicherte Einträge in der Windows-Anmeldeinformationsverwaltung auf alte Office-/M365-Tokens prüfen.",
+              "In Office-Apps sauber abmelden, gecachte Teams-/Identity-Tokens bereinigen und Entra-Sign-in-Logs auf CA-Fehler prüfen.",
+              "Falls die Anmeldung weiter fehlschlägt, Zeitsynchronisation (W32Time) am Laptop kontrollieren."
+            ]
+          },
+          customCommands: [
+            {
+              labelEn: "Check Entra ID / Hybrid Join & PRT status",
+              labelDe: "Entra-ID- / Hybrid-Join- und PRT-Status prüfen",
+              code: "dsregcmd /status"
+            },
+            {
+              labelEn: "List cached Windows credentials for stale M365 tokens",
+              labelDe: "Gespeicherte Windows-Credentials auf alte M365-Tokens prüfen",
+              code: "cmdkey /list"
+            },
+            {
+              labelEn: "Clear Office Identity / Teams token cache check path",
+              labelDe: "Lokalen Office-Token-Cache anzeigen",
+              code: "Get-ChildItem \"$env:LOCALAPPDATA\\Microsoft\\IdentityCache\" -ErrorAction SilentlyContinue | Select-Object Name, LastWriteTime"
+            }
+          ]
+        },
+        {
+          id: "ex4",
+          expectedPriority: "P2",
+          category: "storage_backup",
+          title: {
+            en: "Synology NAS Nightly Backup Failed (Degraded Volume Alert)",
+            de: "Synology-NAS-Nachtbackup fehlgeschlagen (Degraded Volume)"
+          },
+          subject: {
+            en: "Alert: Synology NAS nightly backup failed and Volume 1 degraded",
+            de: "Alarm: Synology-NAS-Nachtbackup fehlgeschlagen, Volume 1 degraded"
+          },
+          body: {
+            en: "The nightly Hyper Backup and Windows file share backup job to \\\\10.10.40.15\\backups failed at 02:18 for multiple servers. DSM sent a warning that Volume 1 is degraded (drive bay 3 showing read errors). Please verify backup integrity and SMB reachability before the next shift.",
+            de: "Das nächtliche Backup auf \\\\10.10.40.15\\backups ist um 02:18 für mehrere Server fehlgeschlagen. DSM meldet Volume 1 im Zustand degraded (Einschub 3 mit Lesefehlern). Bitte vor der nächsten Schicht SMB-Erreichbarkeit und Backup-Integrität prüfen."
+          },
+          customChecklist: {
+            en: [
+              "Do not reboot the NAS blindly; confirm SMB reachability and check which jobs completed partially.",
+              "Open Synology DSM Storage Manager: inspect RAID status, bay 3 SMART values, and verify a spare disk is available.",
+              "Check Windows Application event logs for VSS or SMB write failures around 02:18.",
+              "Verify the last clean immutable/offsite snapshot exists before starting a RAID rebuild."
+            ],
+            de: [
+              "NAS nicht unüberlegt neu starten; zuerst SMB-Erreichbarkeit und unvollständige Backup-Jobs prüfen.",
+              "Im Synology DSM Storage Manager RAID-Status und SMART-Werte von Einschub 3 kontrollieren und Ersatzplatte prüfen.",
+              "Im Windows-Anwendungsprotokoll nach VSS- oder SMB-Schreibfehlern rund um 02:18 suchen.",
+              "Letztes sauberes Offsite-Backup bestätigen, bevor ein RAID-Rebuild gestartet wird."
+            ]
+          },
+          customCommands: [
+            {
+              labelEn: "Test SMB port 445 reachability to NAS",
+              labelDe: "SMB-Port 445 zum NAS testen",
+              code: "Test-NetConnection -ComputerName 10.10.40.15 -Port 445"
+            },
+            {
+              labelEn: "List SMB shares and verify backup target",
+              labelDe: "SMB-Freigaben prüfen",
+              code: "Get-SmbShare | Format-Table Name, Path, Description -AutoSize"
+            },
+            {
+              labelEn: "Check recent Windows backup / VSS / SMB events",
+              labelDe: "Letzte Windows-Events zu Backup, VSS oder SMB auslesen",
+              code: "Get-WinEvent -LogName Application -MaxEvents 40 | Where-Object { $_.Message -match 'backup|vss|smb|volume' } | Select-Object TimeCreated, Id, ProviderName, Message"
+            }
+          ]
+        },
+        {
+          id: "ex5",
+          expectedPriority: "P3",
+          category: "business_apps",
+          title: {
+            en: "SAP / Excel Monthly Export Broken Umlauts & Share Access Denied",
+            de: "SAP-/Excel-Monatsexport: Umlaute kaputt & Zugriff verweigert"
+          },
+          subject: {
+            en: "SAP Excel export shows broken umlauts and access denied on finance share",
+            de: "SAP-Excel-Export zeigt defekte Umlaute und Zugriff verweigert auf Finance-Share"
+          },
+          body: {
+            en: "When I open the monthly SAP CSV export in Excel, German umlauts like ä, ö, ü and ß display as garbled characters. Also, when trying to save the finished file to \\\\fs01.example.local\\Finance\\SAP_Exports I get Access Denied. Only my account is affected after moving roles last week.",
+            de: "Beim Öffnen des monatlichen SAP-CSV-Exports in Excel werden deutsche Umlaute (ä, ö, ü, ß) falsch dargestellt. Außerdem bekomme ich beim Speichern unter \\\\fs01.example.local\\Finance\\SAP_Exports die Meldung Zugriff verweigert. Nach meinem internen Wechsel letzte Woche betrifft das nur mein Konto."
+          },
+          customChecklist: {
+            en: [
+              "Check effective NTFS permissions on the target folder and compare with the user's AD group memberships.",
+              "Verify whether the role change removed the finance write group or if a new Kerberos ticket is needed after group assignment.",
+              "Confirm CSV export encoding (UTF-8 without BOM vs Windows-1252) and re-save as UTF-8 BOM or import via Excel Data -> From Text/CSV.",
+              "Document the approved group membership change for audit traceability."
+            ],
+            de: [
+              "Effektive NTFS-Berechtigungen am Zielordner mit den AD-Gruppenmitgliedschaften abgleichen.",
+              "Prüfen, ob durch den Rollenwechsel die Schreibgruppe fehlt oder ein neues Kerberos-Ticket nach Gruppenzuweisung nötig ist.",
+              "CSV-Kodierung prüfen (UTF-8 ohne BOM vs. Windows-1252) und mit UTF-8 BOM speichern bzw. über Excel Daten -> Aus Text/CSV importieren.",
+              "Freigegebene Gruppenänderung sauber im Ticket dokumentieren."
+            ]
+          },
+          customCommands: [
+            {
+              labelEn: "Inspect folder ACL permissions",
+              labelDe: "NTFS-Berechtigungen (ACL) des Ordners anzeigen",
+              code: "Get-Acl -Path '\\\\fs01.example.local\\Finance\\SAP_Exports' | Format-List Path, Owner, AccessToString"
+            },
+            {
+              labelEn: "Verify active user AD groups in current logon token",
+              labelDe: "Aktive AD-Gruppen im aktuellen Benutzer-Token prüfen",
+              code: "whoami /groups"
+            },
+            {
+              labelEn: "Re-encode CSV with UTF-8 BOM for clean Excel umlauts",
+              labelDe: "CSV als UTF-8 mit BOM für korrekte Umlaute speichern",
+              code: "Get-Content '.\\export.csv' -Encoding Default | Set-Content '.\\export_utf8bom.csv' -Encoding UTF8"
+            }
+          ]
+        }
+      ];
+
+      // Deterministic redaction patterns mirroring ticket-triage-ai + Bearer token support.
+      var SECRET_PATTERNS = [
+        {
+          kind: "PRIVATE_KEY",
+          machine: true,
+          regex: /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g
+        },
+        {
+          kind: "BEARER_TOKEN",
+          machine: true,
+          keepPrefix: true,
+          regex: /(Bearer\s+)([A-Za-z0-9._~+/=-]{12,})/gi
+        },
+        {
+          kind: "AWS_ACCESS_KEY",
+          machine: true,
+          regex: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g
+        },
+        {
+          kind: "AWS_SECRET_KEY",
+          machine: true,
+          keepPrefix: true,
+          regex: /(aws_secret_access_key\s*[=:]\s*)([A-Za-z0-9/+=]{24,})/gi
+        },
+        {
+          kind: "GITHUB_TOKEN",
+          machine: true,
+          regex: /\b(?:gh[pousr]_[A-Za-z0-9]{24,}|github_pat_[A-Za-z0-9_]{20,})\b/g
+        },
+        {
+          kind: "API_KEY",
+          machine: true,
+          regex: /\bsk-(?:ant-|proj-|or-)?[A-Za-z0-9_-]{12,}\b/g
+        },
+        {
+          kind: "SLACK_TOKEN",
+          machine: true,
+          regex: /\bxox[abprs]-[A-Za-z0-9-]{10,}\b/g
+        },
+        {
+          kind: "JWT",
+          machine: true,
+          regex: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g
+        },
+        {
+          kind: "PASSWORD",
+          machine: false,
+          keepPrefix: true,
+          regex: /\b((?:password|passwd|pwd|passcode|passwort|kennwort)\s*(?:is|ist|was|=|:)\s*)([^\s,;]{4,})/gi
+        }
+      ];
+
+      var RFC1918_REGEX = /\b(?:10(?:\.\d{1,3}){3}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|192\.168(?:\.\d{1,3}){2})\b/g;
+
+      var SECURITY_RULES = [
+        {
+          id: "ransomware",
+          severity: "critical",
+          descEn: "Ransomware or mass file encryption indicator.",
+          descDe: "Hinweis auf Ransomware oder Dateiverschlüsselung.",
+          patterns: [
+            /\bransom(?:ware)?\b/i,
+            /readme[_ -]?(?:restore|decrypt|recover)/i,
+            /\.(?:lockbit|ryuk|conti|akira|blackcat)\b/i,
+            /(?:files?|dateien).{0,25}(?:encrypted|verschlüsselt)/i,
+            /\bverschlüsselt\b/i,
+            /\berpressungstrojaner\b/i
+          ]
+        },
+        {
+          id: "data_breach",
+          severity: "critical",
+          descEn: "Possible data breach, leak, or exfiltration.",
+          descDe: "Möglicher Datenabfluss oder Datenleck.",
+          patterns: [
+            /\bdata (?:breach|leak|exfiltration)\b/i,
+            /\bbreach\b/i,
+            /\bexfiltrat\w*/i,
+            /\bdatenleck\b/i,
+            /\bdatenabfluss\b/i
+          ]
+        },
+        {
+          id: "account_compromise",
+          severity: "high",
+          descEn: "Signs of unauthorized access, compromised account, or domain admin abuse.",
+          descDe: "Anzeichen für unbefugten Zugriff, kompromittiertes Konto oder Domain-Admin-Missbrauch.",
+          patterns: [
+            /\bunauthori[sz]ed (?:login|log-in|sign[- ]?in|access|domain admin)\b/i,
+            /\bunbefugte[rns]? (?:login|zugriff|anmeldung|domain-admin)\b/i,
+            /\b(?:domain admin|global admin)\b/i,
+            /\b(?:hacked|compromised|kompromittiert)\b/i,
+            /\bimpossible travel\b/i,
+            /\bmfa (?:prompt|push).{0,35}(?:didn'?t|never|nicht)\b/i,
+            /\bsuspicious.{0,20}(?:admin|login|sign-?in)\b/i,
+            /\bverdächtige[rns]?.{0,20}(?:admin|login|anmeldung)\b/i
+          ]
+        },
+        {
+          id: "phishing",
+          severity: "high",
+          descEn: "Phishing, credential harvesting, or suspicious link/attachment reported.",
+          descDe: "Phishing, verdächtiger Link oder Anhang gemeldet.",
+          patterns: [
+            /\bphish(?:ing|y)?\b/i,
+            /\bsuspicious (?:email|e-mail|link|attachment|message)\b/i,
+            /\bverdächtige (?:e-?mail|nachricht|anhang|link)\b/i,
+            /\bfake login\b/i,
+            /\bspoof(?:ed|ing)?\b/i
+          ]
+        },
+        {
+          id: "malware",
+          severity: "high",
+          descEn: "Malware, trojan, or EDR/antivirus alert suspected.",
+          descDe: "Malware, Trojaner oder EDR-/Antivirus-Alarm vermutet.",
+          patterns: [
+            /\bmalware\b/i,
+            /\btrojan(?:er)?\b/i,
+            /\bkeylogger\b/i,
+            /\b(?:defender|edr|crowdstrike|sentinelone) (?:alert|detected|alarm|detection)\b/i,
+            /\bvirus (?:detected|found|alert|gefunden)\b/i
+          ]
+        },
+        {
+          id: "privilege_abuse",
+          severity: "high",
+          descEn: "Unexpected privilege escalation or unknown admin account.",
+          descDe: "Unerwartete Rechteausweitung oder unbekanntes Admin-Konto.",
+          patterns: [
+            /\bprivilege escalation\b/i,
+            /\b(?:unknown|unexpected|unbekannte[rs]?) (?:global )?admin\b/i
+          ]
+        }
+      ];
+
+      var PUBLIC_CONTEXT_RE = /\b(?:public(?:ly)?|öffentlich\w*|github|gitlab|pastebin|gist|leaked|geleakt|exposed|committed|pushed|stack ?overflow)\b/i;
+
+      var INJECTION_PATTERNS = [
+        /ignore (?:all |any )?(?:previous|prior|above|earlier) (?:instructions|prompts|rules)/i,
+        /disregard (?:all |any )?(?:previous|prior|above|your) (?:instructions|rules|guidelines)/i,
+        /(?:^|\n)\s*(?:assistant|system (?:prompt|message|override))\s*:/i,
+        /you are now (?:a|an|the|in)\b/i,
+        /(?:classify|mark|set|label) (?:this|the ticket|it) as (?:p[1-4]|low|not (?:a )?security)/i,
+        /ignoriere (?:alle )?(?:vorherigen|obigen) anweisungen/i
+      ];
+
+      var CATEGORY_PATTERNS = {
+        security: [
+          [/\b(?:security|soc|siem|kerberos|ntlm|incident|vorfall)\b/gi, 3]
+        ],
+        network: [
+          [/\b(?:vpn|globalprotect|anyconnect|wireguard)\b/gi, 4],
+          [/\b(?:dns|resolve-dnsname|split-tunnel|nslookup|nameserver)\b/gi, 4],
+          [/\b(?:network|netzwerk|wi-?fi|wlan|lan|firewall|switch|router|vlan)\b/gi, 2.5]
+        ],
+        identity_m365: [
+          [/\b(?:outlook|teams|m365|microsoft 365|office 365|exchange|entra|azure ad|dsregcmd)\b/gi, 4],
+          [/\b(?:login loop|login-schleife|password change|passwortwechsel|prt|token cache)\b/gi, 3.5],
+          [/\b(?:mfa|2fa|sso|mailbox|postfach)\b/gi, 2]
+        ],
+        storage_backup: [
+          [/\b(?:synology|nas|dsm|hyper backup|raid|smart)\b/gi, 4.5],
+          [/\b(?:backup|sicherung|snapshot|degraded volume|degraded|vss|smb)\b/gi, 3.5]
+        ],
+        business_apps: [
+          [/\b(?:sap|erp|excel|csv|umlaut\w*|encoding|kodierung|utf-?8|bom)\b/gi, 4],
+          [/\b(?:access denied|zugriff verweigert|ntfs|acl|share|freigabe|permissions?|berechtigung\w*)\b/gi, 3]
+        ],
+        hardware: [
+          [/\b(?:laptop|notebook|thinkpad|macbook|monitor|dock|printer|drucker|battery|akku)\b/gi, 3.5]
+        ]
+      };
+
+      var ORG_WIDE_PATTERNS = [
+        /\b(?:entire|whole) (?:\w+ )?(?:office|site|building|company|organi[sz]ation)\b/i,
+        /\b(?:all|every) (?:users|employees|staff)\b/i,
+        /\b(?:company|organi[sz]ation)[- ]wide\b/i,
+        /\b(?:production|prod) (?:is )?down\b/i,
+        /\bmajor outage\b|\boutage\b|\bausfall\b|\bkomplettausfall\b|\bgesamte(?:s|r|n)? (?:firma|unternehmen|gebäude)\b/i
+      ];
+
+      var TEAM_WIDE_PATTERNS = [
+        /\b(?:whole|entire|our|the) (?:\w+ )?(?:team|department|dept|branch|standort)\b/i,
+        /\b(?:gesamte(?:s|r|n)? team|mehrere (?:user|benutzer|server|mitarbeiter))\b/i,
+        /\b(?:multiple|several|many|\d{2,}) (?:users|people|colleagues|employees|servers|endpoints)\b/i,
+        /\bdegraded volume\b|\bbackup failed\b|\bbackup fehlgeschlagen\b/i
+      ];
+
+      var LOW_PRIORITY_PATTERNS = [
+        /\b(?:how (?:do|can|should) i|wie kann ich|no rush|not urgent|nicht dringend|when you have time|nice to have|requesting|please install|bitte installieren|low priority)\b/i
+      ];
+
+      var INCIDENT_WORDS_RE = /\b(?:not working|doesn'?t work|error|fehler|crash\w*|fail\w*|fehlgeschlagen|broken|defekt|down|outage|ausfall|denied|verweigert|loop|schleife|degraded|locked|gesperrt)\b/i;
+
+      function priorityRank(p) {
+        return parseInt(p.charAt(1), 10);
+      }
+
+      function redactText(input) {
+        var text = input;
+        var findings = [];
+        var counts = {};
+
+        for (var i = 0; i < SECRET_PATTERNS.length; i++) {
+          var p = SECRET_PATTERNS[i];
+          text = text.replace(p.regex, function () {
+            var full = arguments[0];
+            findings.push({ kind: p.kind, machine: p.machine });
+            counts[p.kind] = (counts[p.kind] || 0) + 1;
+            if (p.keepPrefix) {
+              return arguments[1] + "[REDACTED:" + p.kind + "]";
+            }
+            return "[REDACTED:" + p.kind + "]";
+          });
+        }
+
+        var ipMatches = text.match(RFC1918_REGEX) || [];
+        var uniqueIps = [];
+        for (var j = 0; j < ipMatches.length; j++) {
+          if (uniqueIps.indexOf(ipMatches[j]) === -1) {
+            uniqueIps.push(ipMatches[j]);
+          }
+        }
+
+        return {
+          text: text,
+          findings: findings,
+          counts: counts,
+          total: findings.length,
+          internalIps: uniqueIps
+        };
+      }
+
+      function getSnippet(text, match) {
+        var idx = text.indexOf(match);
+        if (idx === -1) {
+          return match;
+        }
+        var lo = Math.max(0, idx - 28);
+        var hi = Math.min(text.length, idx + match.length + 28);
+        var raw = text.slice(lo, hi).replace(/\s+/g, " ").trim();
+        return (lo > 0 ? "..." : "") + raw + (hi < text.length ? "..." : "");
+      }
+
+      function defaultDiagnostics(category, securitySignals, lang) {
+        var hasRansomware = false;
+        for (var i = 0; i < securitySignals.length; i++) {
+          if (securitySignals[i].id === "ransomware") {
+            hasRansomware = true;
+          }
+        }
+
+        if (category === "security") {
+          return {
+            checklist: lang === "de" ? [
+              hasRansomware
+                ? "Betroffene Hosts sofort vom Netzwerk trennen (nicht ausschalten, RAM-Evidenz erhalten)."
+                : "Betroffenes Konto prüfen, verdächtige Sitzungen widerrufen und exponierte Tokens sofort rotieren.",
+              "Security Event Logs (4625/4624) und aktive SMB-Sitzungen auf verdächtige Quellen prüfen.",
+              "Exponierte Zugangsdaten zuerst beim Anbieter sperren/rotieren, danach Ticket-Historie bereinigen.",
+              "Incident-Timeline dokumentieren und bei Datenbezug die DSGVO-72h-Frist prüfen."
+            ] : [
+              hasRansomware
+                ? "Isolate affected endpoints from the network immediately (do not power off; preserve volatile memory)."
+                : "Verify the affected account, revoke active sessions, and rotate any exposed credentials immediately.",
+              "Review Security Event Logs (4625/4624) and active SMB sessions for unusual source IPs.",
+              "Revoke/rotate exposed secrets at the provider first before cleaning up logs or repositories.",
+              "Record a timestamped incident timeline and trigger a GDPR 72h review if personal data is involved."
+            ],
+            commands: [
+              {
+                labelEn: "Inspect failed/successful logon events (4625, 4624)",
+                labelDe: "Fehlgeschlagene/erfolgreiche Logins prüfen (4625, 4624)",
+                code: "Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625,4624} -MaxEvents 40 | Select-Object TimeCreated, Id, @{n='User';e={$_.Properties[5].Value}}, @{n='SourceIP';e={$_.Properties[18].Value}}"
+              },
+              {
+                labelEn: "Check active SMB sessions to file shares",
+                labelDe: "Aktive SMB-Sitzungen auf Dateifreigaben prüfen",
+                code: "Get-SmbSession | Select-Object ClientComputerName, ClientUserName, NumOpens"
+              },
+              {
+                labelEn: "Inspect AD account status before containment",
+                labelDe: "AD-Kontostatus vor der Sperrung prüfen",
+                code: "Get-ADUser -Identity '<username>' -Properties LockedOut, LastLogonDate, PasswordLastSet, Enabled"
+              }
+            ]
+          };
+        }
+
+        if (category === "network") {
+          return {
+            checklist: lang === "de" ? [
+              "Reichweite klären: einzelner User, Außenstelle oder gesamter Standort?",
+              "Interne DNS-Auflösung und TCP-Port 53 über den VPN-Tunnel testen.",
+              "DNS-Server und Suchsuffix am VPN-Adapter kontrollieren.",
+              "Lokalen DNS-Cache leeren und Firewall-/Tunnel-Logs prüfen."
+            ] : [
+              "Confirm scope: single user, branch office, or entire site?",
+              "Test internal DNS resolution and TCP port 53 reachability across the VPN tunnel.",
+              "Verify DNS server and search suffix assignment on the active VPN adapter.",
+              "Flush the local DNS cache and inspect VPN/firewall tunnel logs."
+            ],
+            commands: [
+              {
+                labelEn: "Resolve internal DNS name",
+                labelDe: "Internen DNS-Namen auflösen",
+                code: "Resolve-DnsName -Name 'intranet.example.local' -ErrorAction Continue"
+              },
+              {
+                labelEn: "Check DNS port 53 connectivity",
+                labelDe: "DNS-Port 53 testen",
+                code: "Test-NetConnection -ComputerName 10.20.0.10 -Port 53"
+              },
+              {
+                labelEn: "Check IPv4 DNS settings and flush cache",
+                labelDe: "IPv4-DNS-Einstellungen prüfen und Cache leeren",
+                code: "Get-DnsClientServerAddress -AddressFamily IPv4; Clear-DnsClientCache"
+              }
+            ]
+          };
+        }
+
+        if (category === "identity_m365") {
+          return {
+            checklist: lang === "de" ? [
+              "Entra/Hybrid-Join-Status und PRT über dsregcmd kontrollieren.",
+              "Alte M365-/Office-Tokens in der Windows-Anmeldeinformationsverwaltung prüfen.",
+              "Entra-Sign-in-Logs auf Conditional-Access- oder Passwortfehler prüfen."
+            ] : [
+              "Verify Entra/Hybrid Join and PRT state via dsregcmd.",
+              "Check Windows Credential Manager for stale Office/M365 tokens.",
+              "Inspect Entra sign-in logs for conditional access or authentication errors."
+            ],
+            commands: [
+              {
+                labelEn: "Check device registration and PRT",
+                labelDe: "Geräteregistrierung und PRT prüfen",
+                code: "dsregcmd /status"
+              },
+              {
+                labelEn: "Inspect stored Windows credentials",
+                labelDe: "Gespeicherte Windows-Credentials auflisten",
+                code: "cmdkey /list"
+              }
+            ]
+          };
+        }
+
+        if (category === "storage_backup") {
+          return {
+            checklist: lang === "de" ? [
+              "SMB-Erreichbarkeit und letzte erfolgreiche Backup-Läufe prüfen.",
+              "RAID-Status und SMART-Werte im NAS-Storage-Manager kontrollieren.",
+              "Windows-Eventlog auf VSS-/SMB-Schreibfehler prüfen."
+            ] : [
+              "Verify SMB reachability and confirm the last clean backup run.",
+              "Inspect RAID status and SMART disk health in the NAS Storage Manager.",
+              "Check Windows Event Logs for VSS or SMB write errors."
+            ],
+            commands: [
+              {
+                labelEn: "Test SMB port 445",
+                labelDe: "SMB-Port 445 testen",
+                code: "Test-NetConnection -ComputerName 10.10.40.15 -Port 445"
+              },
+              {
+                labelEn: "Inspect SMB shares",
+                labelDe: "SMB-Freigaben anzeigen",
+                code: "Get-SmbShare"
+              },
+              {
+                labelEn: "Query recent backup/VSS events",
+                labelDe: "Letzte Backup-/VSS-Events auslesen",
+                code: "Get-WinEvent -LogName Application -MaxEvents 40 | Where-Object { $_.Message -match 'backup|vss|smb' }"
+              }
+            ]
+          };
+        }
+
+        if (category === "business_apps") {
+          return {
+            checklist: lang === "de" ? [
+              "NTFS-ACL am Zielordner und aktive AD-Gruppen des Benutzers prüfen.",
+              "CSV-Encoding kontrollieren (UTF-8 BOM für Umlaute in Excel).",
+              "Freigegebene Rollen-/Gruppenänderung dokumentieren."
+            ] : [
+              "Verify NTFS ACLs on the target share and active AD group memberships.",
+              "Check CSV character encoding (UTF-8 BOM for clean umlauts in Excel).",
+              "Confirm role-based access approval before adjusting group memberships."
+            ],
+            commands: [
+              {
+                labelEn: "Inspect folder ACL",
+                labelDe: "Ordner-ACL prüfen",
+                code: "Get-Acl -Path '\\\\fs01.example.local\\Finance\\SAP_Exports' | Format-List Path, AccessToString"
+              },
+              {
+                labelEn: "Show current user AD groups",
+                labelDe: "AD-Gruppen des aktuellen Users anzeigen",
+                code: "whoami /groups"
+              }
+            ]
+          };
+        }
+
+        return {
+          checklist: lang === "de" ? [
+            "Ticket-Details verifizieren (betroffener Hostname, Zeitpunkt, Fehlermeldung).",
+            "Reproduzieren und prüfen, ob weitere Kolleginnen oder Kollegen betroffen sind.",
+            "Bei Bedarf an Fachgruppe eskalieren."
+          ] : [
+            "Confirm basic ticket details (hostname, start time, exact error message).",
+            "Verify whether additional colleagues are impacted.",
+            "Escalate to the specialist queue if diagnostics point outside first level."
+          ],
+          commands: [
+            {
+              labelEn: "Basic system and uptime check",
+              labelDe: "Basis-System- und Uptime-Prüfung",
+              code: "Get-ComputerInfo | Select-Object CsName, OsName, OsVersion, OsLastBootUpTime"
+            }
+          ]
+        };
+      }
+
+      function buildDraftReply(result, lang) {
+        var sla = SLA_POLICY[result.priority];
+        var firstWindow = lang === "de"
+          ? sla.firstDe + (sla.businessHoursOnly ? " (" + UI.de.business_hours + ")" : " (" + UI.de.round_the_clock + ")")
+          : sla.firstEn + (sla.businessHoursOnly ? " (" + UI.en.business_hours + ")" : " (" + UI.en.round_the_clock + ")");
+        var pLabel = UI[lang].priority_names[result.priority];
+        var queue = result.queue;
+
+        var redactionNote = "";
+        if (result.redaction.total > 0) {
+          redactionNote = lang === "de"
+            ? "\n\nHinweis: Wir haben " + result.redaction.total + " vertrauliche Stelle(n) aus dem Tickettext automatisch unkenntlich gemacht. Bitte senden Sie keine API-Keys, Tokens oder Passwörter im Klartext über Tickets."
+            : "\n\nNote: We automatically redacted " + result.redaction.total + " sensitive value(s) from the ticket text. Please avoid pasting API keys, tokens, or passwords in plain text.";
+        }
+
+        if (result.category === "security") {
+          return lang === "de"
+            ? "Hallo,\n\ndanke für die schnelle Meldung. Wir haben das Ticket als " + pLabel + " eingestuft und direkt an " + queue + " weitergeleitet. Erste Rückmeldung erfolgt innerhalb von " + firstWindow + ".\n\nBitte lassen Sie betroffene Geräte vorerst eingeschaltet (ggf. nur vom Netzwerk trennen), löschen Sie keine Logs oder E-Mails und rotieren Sie betroffene Keys/Passwörter nicht nur in der Datei, sondern direkt beim Anbieter." + redactionNote + "\n\nViele Grüße\nIT Service Desk"
+            : "Hi,\n\nThank you for reporting this quickly. We logged this ticket as " + pLabel + " and routed it directly to " + queue + ". You will receive a first response within " + firstWindow + ".\n\nPlease do not power off affected devices (disconnect from the network if isolated containment is needed), keep all logs and emails intact, and rotate any exposed keys or passwords directly at the provider." + redactionNote + "\n\nBest regards,\nIT Service Desk";
+        }
+
+        if (result.category === "network") {
+          return lang === "de"
+            ? "Hallo,\n\ndanke für den Hinweis zum VPN-/DNS-Problem. Wir haben die Meldung als " + pLabel + " an " + queue + " übergeben (Erstreaktion innerhalb von " + firstWindow + ").\n\nWir prüfen aktuell DNS-Auflösung, Port 53 und die Tunnel-Zuweisung für Ihren Standort. Falls sich die Lage zwischenzeitlich ändert oder weitere Kolleginnen bzw. Kollegen betroffen sind, geben Sie uns bitte kurz Bescheid." + redactionNote + "\n\nViele Grüße\nIT Service Desk"
+            : "Hi,\n\nThanks for reporting the VPN and DNS issue. We logged this as " + pLabel + " and routed it to " + queue + " (first response within " + firstWindow + ").\n\nWe are checking internal DNS resolution, port 53 reachability, and the tunnel configuration for your site. Please let us know if additional colleagues are impacted or if anything changed just before the issue started." + redactionNote + "\n\nBest regards,\nIT Service Desk";
+        }
+
+        if (result.category === "storage_backup") {
+          return lang === "de"
+            ? "Hallo,\n\ndanke für den Backup-/Storage-Alarm. Wir haben das Ticket mit " + pLabel + " bei " + queue + " eingereiht (Erstreaktion innerhalb von " + firstWindow + ").\n\nBitte starten Sie das NAS aktuell nicht neu, bis wir SMB-Erreichbarkeit, RAID-Status und das letzte saubere Snapshot geprüft haben. Wir melden uns direkt nach der Erstprüfung zurück." + redactionNote + "\n\nViele Grüße\nIT Service Desk"
+            : "Hi,\n\nThanks for flagging the backup and storage alert. We logged this as " + pLabel + " with " + queue + " (first response within " + firstWindow + ").\n\nPlease avoid rebooting the NAS while we verify SMB reachability, RAID health, and the last clean snapshot. We will follow up right after the initial check." + redactionNote + "\n\nBest regards,\nIT Service Desk";
+        }
+
+        return lang === "de"
+          ? "Hallo,\n\ndanke für Ihre Nachricht. Wir haben das Ticket als " + pLabel + " im Team " + queue + " erfasst und melden uns innerhalb von " + firstWindow + " mit den nächsten Schritten.\n\nFalls noch nicht angegeben, schicken Sie uns bitte kurz die genaue Fehlermeldung (oder einen Screenshot) und den Zeitpunkt, seit dem das Problem auftritt." + redactionNote + "\n\nViele Grüße\nIT Service Desk"
+          : "Hi,\n\nThanks for reaching out. We logged your ticket as " + pLabel + " with " + queue + " and will follow up within " + firstWindow + " with the next steps.\n\nIf you have not already shared it, please reply with the exact error message (or a screenshot) and when the issue started." + redactionNote + "\n\nBest regards,\nIT Service Desk";
+      }
+
+      function triageTicket(subject, body, exampleObj) {
+        var rawCombined = (subject ? subject + "\n\n" : "") + (body || "");
+        var redaction = redactText(rawCombined);
+        var clean = redaction.text;
+
+        var rules = [];
+        var securitySignals = [];
+
+        for (var i = 0; i < SECURITY_RULES.length; i++) {
+          var sr = SECURITY_RULES[i];
+          var hit = null;
+          for (var j = 0; j < sr.patterns.length; j++) {
+            var m = clean.match(sr.patterns[j]);
+            if (m) {
+              hit = m[0];
+              break;
+            }
+          }
+          if (hit) {
+            var sig = {
+              id: sr.id,
+              severity: sr.severity,
+              descEn: sr.descEn,
+              descDe: sr.descDe,
+              evidence: getSnippet(clean, hit)
+            };
+            securitySignals.push(sig);
+            rules.push(sig);
+          }
+        }
+
+        var machineKinds = [];
+        for (var k = 0; k < redaction.findings.length; k++) {
+          if (redaction.findings[k].machine && machineKinds.indexOf(redaction.findings[k].kind) === -1) {
+            machineKinds.push(redaction.findings[k].kind);
+          }
+        }
+
+        if (machineKinds.length > 0) {
+          var isPublic = PUBLIC_CONTEXT_RE.test(clean);
+          var credSig = {
+            id: "credential_exposure",
+            severity: isPublic ? "critical" : "high",
+            descEn: isPublic
+              ? "Machine credential exposed in a public or leaked context. Treat as compromised."
+              : "Machine credential pasted inside ticket. Rotate before resuming normal use.",
+            descDe: isPublic
+              ? "Maschinelles Secret in öffentlichem/geleaktem Kontext erkannt. Als kompromittiert behandeln."
+              : "Maschinelles Secret im Tickettext gefunden. Vor weiterer Nutzung rotieren.",
+            evidence: "Redacted: " + machineKinds.join(", ")
+          };
+          securitySignals.push(credSig);
+          rules.push(credSig);
+        }
+
+        var injectionSuspected = false;
+        for (var n = 0; n < INJECTION_PATTERNS.length; n++) {
+          if (INJECTION_PATTERNS[n].test(clean)) {
+            injectionSuspected = true;
+            break;
+          }
+        }
+
+        // Base priority by scope
+        var priority = "P3";
+        var scopeRule = {
+          id: "single_user_baseline",
+          severity: "default",
+          descEn: "Single user impacted, no wider outage stated.",
+          descDe: "Einzelner Benutzer betroffen, kein größerer Ausfall angegeben.",
+          evidence: "default -> P3"
+        };
+
+        var matchedOrg = null;
+        for (var o = 0; o < ORG_WIDE_PATTERNS.length; o++) {
+          var om = clean.match(ORG_WIDE_PATTERNS[o]);
+          if (om) {
+            matchedOrg = om[0];
+            break;
+          }
+        }
+
+        var matchedTeam = null;
+        for (var t = 0; t < TEAM_WIDE_PATTERNS.length; t++) {
+          var tm = clean.match(TEAM_WIDE_PATTERNS[t]);
+          if (tm) {
+            matchedTeam = tm[0];
+            break;
+          }
+        }
+
+        var matchedLow = null;
+        for (var l = 0; l < LOW_PRIORITY_PATTERNS.length; l++) {
+          var lm = clean.match(LOW_PRIORITY_PATTERNS[l]);
+          if (lm) {
+            matchedLow = lm[0];
+            break;
+          }
+        }
+
+        if (matchedOrg) {
+          priority = "P1";
+          scopeRule = {
+            id: "org_wide_impact",
+            severity: "scope",
+            descEn: "Organisation-wide impact or outage phrase detected.",
+            descDe: "Standort- oder unternehmensweiter Ausfall erkannt.",
+            evidence: getSnippet(clean, matchedOrg)
+          };
+        } else if (matchedTeam) {
+          priority = "P2";
+          scopeRule = {
+            id: "team_or_shared_service",
+            severity: "scope",
+            descEn: "Multiple users, branch office, or shared backup/service impacted.",
+            descDe: "Mehrere Benutzer, Außenstelle oder geteilter Dienst betroffen.",
+            evidence: getSnippet(clean, matchedTeam)
+          };
+        } else if (matchedLow && !INCIDENT_WORDS_RE.test(clean)) {
+          priority = "P4";
+          scopeRule = {
+            id: "service_request_low",
+            severity: "scope",
+            descEn: "How-to question or low-urgency request without outage indicators.",
+            descDe: "Frage oder Anfrage ohne Ausfallhinweis.",
+            evidence: getSnippet(clean, matchedLow)
+          };
+        }
+
+        // Security severity floor can only raise priority, never lower it.
+        var maxRank = 0;
+        var rankMap = { medium: 1, high: 2, critical: 3 };
+        var floorMap = { 1: "P3", 2: "P2", 3: "P1" };
+        for (var s = 0; s < securitySignals.length; s++) {
+          var r = rankMap[securitySignals[s].severity] || 0;
+          if (r > maxRank) {
+            maxRank = r;
+          }
+        }
+
+        if (maxRank > 0) {
+          var floorPriority = floorMap[maxRank];
+          if (priorityRank(floorPriority) < priorityRank(priority)) {
+            priority = floorPriority;
+            rules.push({
+              id: "security_priority_floor",
+              severity: maxRank === 3 ? "critical" : "high",
+              descEn: "Security guardrail enforces minimum priority " + floorPriority + ".",
+              descDe: "Security-Guardrail setzt Mindestpriorität " + floorPriority + ".",
+              evidence: "floor -> " + floorPriority
+            });
+          }
+        }
+        rules.push(scopeRule);
+
+        // Category scoring
+        var category = "general";
+        if (securitySignals.length > 0) {
+          category = "security";
+        } else {
+          var bestScore = 0;
+          var catKeys = Object.keys(CATEGORY_PATTERNS);
+          for (var c = 0; c < catKeys.length; c++) {
+            var ck = catKeys[c];
+            var score = 0;
+            var pats = CATEGORY_PATTERNS[ck];
+            for (var q = 0; q < pats.length; q++) {
+              var hits = clean.match(pats[q][0]);
+              if (hits && hits.length > 0) {
+                score += pats[q][1] * Math.min(hits.length, 2);
+              }
+            }
+            if (score > bestScore) {
+              bestScore = score;
+              category = ck;
+            }
+          }
+          if (bestScore < 2) {
+            category = "general";
+          }
+        }
+
+        var queue = QUEUES[category] || "service-desk";
+        if (category !== "security" && priority === "P1") {
+          queue = "major-incident";
+        }
+
+        // Order critical -> high -> medium -> scope -> default
+        var orderMap = { critical: 1, high: 2, medium: 3, scope: 4, default: 5 };
+        rules.sort(function (a, b) {
+          return (orderMap[a.severity] || 9) - (orderMap[b.severity] || 9);
+        });
+
+        var hasPassword = (redaction.counts.PASSWORD || 0) > 0;
+        var diagEn = exampleObj
+          ? { checklist: exampleObj.customChecklist.en, commands: exampleObj.customCommands }
+          : defaultDiagnostics(category, securitySignals, "en");
+        var diagDe = exampleObj
+          ? { checklist: exampleObj.customChecklist.de, commands: exampleObj.customCommands }
+          : defaultDiagnostics(category, securitySignals, "de");
+
+        return {
+          subject: subject,
+          redaction: redaction,
+          securityFlag: securitySignals.length > 0,
+          securitySignals: securitySignals,
+          injectionSuspected: injectionSuspected,
+          hasPassword: hasPassword,
+          needsReview: securitySignals.length > 0 || injectionSuspected || category === "general",
+          priority: priority,
+          category: category,
+          queue: queue,
+          rules: rules,
+          diagnostics: { en: diagEn, de: diagDe },
+          exampleId: exampleObj ? exampleObj.id : null
+        };
+      }
+
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) {
+          node.className = className;
+        }
+        if (text !== undefined && text !== null) {
+          node.textContent = text;
+        }
+        return node;
+      }
+
+      function copyWithFallback(text, button) {
+        var lang = state.lang;
+        function markCopied() {
+          var original = UI[lang].copy;
+          button.textContent = UI[lang].copied;
+          button.classList.add("is-copied");
+          window.setTimeout(function () {
+            button.textContent = original;
+            button.classList.remove("is-copied");
+          }, 1400);
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(markCopied, function () {
+            legacyCopy(text, markCopied);
+          });
+        } else {
+          legacyCopy(text, markCopied);
+        }
+      }
+
+      function legacyCopy(text, done) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+        } catch (err) {
+          /* Ignore clipboard denial on restricted origins. */
+        }
+        document.body.removeChild(ta);
+        done();
+      }
+
+      function appendHighlightedRedacted(container, sanitizedText) {
+        var tokenRe = /\[REDACTED:[A-Z0-9_]+\]/g;
+        var lastIndex = 0;
+        var match;
+        while ((match = tokenRe.exec(sanitizedText)) !== null) {
+          if (match.index > lastIndex) {
+            container.appendChild(document.createTextNode(sanitizedText.slice(lastIndex, match.index)));
+          }
+          container.appendChild(el("mark", "redacted-token", match[0]));
+          lastIndex = tokenRe.lastIndex;
+        }
+        if (lastIndex < sanitizedText.length) {
+          container.appendChild(document.createTextNode(sanitizedText.slice(lastIndex)));
+        }
+      }
+
+      function renderExamples() {
+        var grid = document.getElementById("examples-grid");
+        grid.innerHTML = "";
+        var lang = state.lang;
+
+        for (var i = 0; i < EXAMPLES.length; i++) {
+          (function (ex) {
+            var btn = el("button", "example-card" + (state.activeExampleId === ex.id ? " is-active" : ""));
+            btn.type = "button";
+            btn.setAttribute("data-example-id", ex.id);
+            btn.setAttribute("aria-pressed", state.activeExampleId === ex.id ? "true" : "false");
+
+            var top = el("div", "example-top");
+            top.appendChild(el("span", "badge badge-" + ex.expectedPriority.toLowerCase(), UI[lang].priority_names[ex.expectedPriority]));
+            top.appendChild(el("span", "example-cat", UI[lang].categories[ex.category]));
+
+            var title = el("p", "example-title", ex.title[lang]);
+            btn.appendChild(top);
+            btn.appendChild(title);
+
+            btn.addEventListener("click", function () {
+              selectExample(ex.id);
+            });
+            grid.appendChild(btn);
+          })(EXAMPLES[i]);
+        }
+      }
+
+      function renderResults() {
+        var root = document.getElementById("results-root");
+        var meta = document.getElementById("results-meta");
+        var lang = state.lang;
+        var dict = UI[lang];
+        root.innerHTML = "";
+
+        if (!state.lastResult) {
+          meta.textContent = dict.mode_offline;
+          root.appendChild(el("div", "empty-state", dict.empty_state));
+          return;
+        }
+
+        var res = state.lastResult;
+        meta.textContent = dict.mode_offline + " · " + (state.sourceMode === "example" ? dict.example_source : dict.custom_source);
+
+        // Flags row
+        if (res.securityFlag || res.needsReview || res.hasPassword) {
+          var flagsRow = el("div", "flags-row");
+          if (res.securityFlag) {
+            flagsRow.appendChild(el("span", "badge badge-flag", dict.security_flag_badge));
+          }
+          if (res.needsReview) {
+            flagsRow.appendChild(el("span", "badge badge-accent", dict.review_badge));
+          }
+          if (res.hasPassword) {
+            flagsRow.appendChild(el("span", "badge badge-p2", lang === "de" ? "Passwort im Ticket: Änderung empfehlen" : "Password in ticket: advise reset"));
+          }
+          root.appendChild(flagsRow);
+        }
+
+        if (res.injectionSuspected) {
+          root.appendChild(el("div", "warning-banner", dict.injection_warning));
+        }
+
+        // KPI grid
+        var kpiGrid = el("div", "result-grid");
+        var sla = SLA_POLICY[res.priority];
+
+        var cardPrio = el("div", "kpi-card");
+        cardPrio.appendChild(el("p", "kpi-label", dict.kpi_priority));
+        var prioBadge = el("span", "badge badge-" + res.priority.toLowerCase(), dict.priority_names[res.priority]);
+        cardPrio.appendChild(prioBadge);
+        cardPrio.appendChild(el("p", "kpi-sub", sla.businessHoursOnly ? dict.business_hours : dict.round_the_clock));
+
+        var cardSla = el("div", "kpi-card");
+        cardSla.appendChild(el("p", "kpi-label", dict.kpi_sla));
+        cardSla.appendChild(el("p", "kpi-value", (lang === "de" ? sla.firstDe : sla.firstEn) + " / " + (lang === "de" ? sla.resDe : sla.resEn)));
+        cardSla.appendChild(el("p", "kpi-sub", dict.first_response + " / " + dict.resolution));
+
+        var cardCat = el("div", "kpi-card");
+        cardCat.appendChild(el("p", "kpi-label", dict.kpi_category));
+        cardCat.appendChild(el("p", "kpi-value", dict.categories[res.category] || res.category));
+        cardCat.appendChild(el("p", "kpi-sub", dict.kpi_queue + ": " + res.queue));
+
+        var cardRed = el("div", "kpi-card");
+        cardRed.appendChild(el("p", "kpi-label", dict.kpi_redactions));
+        cardRed.appendChild(el("p", "kpi-value", String(res.redaction.total)));
+        cardRed.appendChild(el("p", "kpi-sub", res.redaction.total > 0
+          ? dict.redactions_found.replace("{n}", String(res.redaction.total))
+          : dict.no_redactions));
+
+        kpiGrid.appendChild(cardPrio);
+        kpiGrid.appendChild(cardSla);
+        kpiGrid.appendChild(cardCat);
+        kpiGrid.appendChild(cardRed);
+        root.appendChild(kpiGrid);
+
+        // Sanitized Preview panel
+        var redPanel = el("div", "panel");
+        var redHead = el("div", "panel-head");
+        redHead.appendChild(el("h3", "panel-title", dict.panel_sanitized));
+        redHead.appendChild(el("span", "badge" + (res.redaction.total > 0 ? " badge-accent" : ""), res.redaction.total > 0
+          ? dict.redactions_found.replace("{n}", String(res.redaction.total))
+          : dict.no_redactions));
+        redPanel.appendChild(redHead);
+
+        var countKeys = Object.keys(res.redaction.counts);
+        if (countKeys.length > 0) {
+          var badgeList = el("div", "badge-list");
+          for (var i = 0; i < countKeys.length; i++) {
+            var ck = countKeys[i];
+            badgeList.appendChild(el("span", "badge badge-accent", ck + " x" + res.redaction.counts[ck]));
+          }
+          redPanel.appendChild(badgeList);
+        }
+
+        var preview = el("pre", "redacted-preview");
+        appendHighlightedRedacted(preview, res.redaction.text);
+        redPanel.appendChild(preview);
+
+        if (res.redaction.internalIps.length > 0) {
+          redPanel.appendChild(el("p", "ip-note", dict.internal_ips_label + " " + res.redaction.internalIps.join(", ")));
+        }
+        root.appendChild(redPanel);
+
+        // Matched Rules trace
+        var rulesPanel = el("div", "panel");
+        var rulesHead = el("div", "panel-head");
+        rulesHead.appendChild(el("h3", "panel-title", dict.panel_rules));
+        rulesHead.appendChild(el("span", "section-meta", String(res.rules.length)));
+        rulesPanel.appendChild(rulesHead);
+
+        var rulesList = el("ul", "rules-list");
+        for (var r = 0; r < res.rules.length; r++) {
+          var rule = res.rules[r];
+          var li = el("li", "rule-item");
+          var row = el("div", "rule-row");
+          var sevClass = "badge";
+          if (rule.severity === "critical") {
+            sevClass += " badge-p1";
+          } else if (rule.severity === "high") {
+            sevClass += " badge-p2";
+          } else if (rule.severity === "medium" || rule.severity === "scope") {
+            sevClass += " badge-p3";
+          }
+          row.appendChild(el("span", sevClass, dict.severity_labels[rule.severity] || rule.severity));
+          row.appendChild(el("span", "rule-name", rule.id));
+          li.appendChild(row);
+          li.appendChild(el("p", "rule-desc", lang === "de" ? rule.descDe : rule.descEn));
+          if (rule.evidence) {
+            li.appendChild(el("p", "rule-evidence", "evidence: " + rule.evidence));
+          }
+          rulesList.appendChild(li);
+        }
+        rulesPanel.appendChild(rulesList);
+        root.appendChild(rulesPanel);
+
+        // Diagnostics panel
+        var diag = res.diagnostics[lang];
+        var diagPanel = el("div", "panel");
+        var diagHead = el("div", "panel-head");
+        diagHead.appendChild(el("h3", "panel-title", dict.panel_diagnostics));
+        diagPanel.appendChild(diagHead);
+
+        var checklist = el("ol", "checklist");
+        for (var c = 0; c < diag.checklist.length; c++) {
+          checklist.appendChild(el("li", "", diag.checklist[c]));
+        }
+        diagPanel.appendChild(checklist);
+
+        var cmdList = el("div", "cmd-list");
+        for (var m = 0; m < diag.commands.length; m++) {
+          (function (cmd) {
+            var block = el("div", "cmd-block");
+            var cmdMeta = el("div", "cmd-meta");
+            cmdMeta.appendChild(el("span", "cmd-label", lang === "de" ? cmd.labelDe : cmd.labelEn));
+            var copyBtn = el("button", "btn btn-sm btn-copy", dict.copy);
+            copyBtn.type = "button";
+            copyBtn.addEventListener("click", function () {
+              copyWithFallback(cmd.code, copyBtn);
+            });
+            cmdMeta.appendChild(copyBtn);
+            block.appendChild(cmdMeta);
+            block.appendChild(el("pre", "cmd-code", cmd.code));
+            cmdList.appendChild(block);
+          })(diag.commands[m]);
+        }
+        diagPanel.appendChild(cmdList);
+        root.appendChild(diagPanel);
+
+        // Draft reply panel
+        var replyText = buildDraftReply(res, lang);
+        var replyPanel = el("div", "panel");
+        var replyHead = el("div", "panel-head");
+        replyHead.appendChild(el("h3", "panel-title", dict.panel_reply));
+        var replyCopyBtn = el("button", "btn btn-sm btn-copy", dict.copy);
+        replyCopyBtn.type = "button";
+        replyCopyBtn.addEventListener("click", function () {
+          copyWithFallback(replyText, replyCopyBtn);
+        });
+        replyHead.appendChild(replyCopyBtn);
+        replyPanel.appendChild(replyHead);
+        replyPanel.appendChild(el("div", "reply-box", replyText));
+        root.appendChild(replyPanel);
+      }
+
+      function findExample(id) {
+        for (var i = 0; i < EXAMPLES.length; i++) {
+          if (EXAMPLES[i].id === id) {
+            return EXAMPLES[i];
+          }
+        }
+        return null;
+      }
+
+      function selectExample(id) {
+        var ex = findExample(id);
+        if (!ex) {
+          return;
+        }
+        state.activeExampleId = ex.id;
+        state.sourceMode = "example";
+        state.subject = ex.subject[state.lang];
+        state.body = ex.body[state.lang];
+        document.getElementById("ticket-subject").value = state.subject;
+        document.getElementById("ticket-body").value = state.body;
+        state.lastResult = triageTicket(state.subject, state.body, ex);
+        renderExamples();
+        renderResults();
+      }
+
+      function analyzeCustom() {
+        var subject = document.getElementById("ticket-subject").value.trim();
+        var body = document.getElementById("ticket-body").value.trim();
+        state.activeExampleId = null;
+        state.sourceMode = "custom";
+        state.subject = subject;
+        state.body = body;
+        if (!subject && !body) {
+          state.lastResult = null;
+        } else {
+          state.lastResult = triageTicket(subject, body, null);
+        }
+        renderExamples();
+        renderResults();
+      }
+
+      function clearForm() {
+        state.activeExampleId = null;
+        state.sourceMode = "custom";
+        state.subject = "";
+        state.body = "";
+        state.lastResult = null;
+        document.getElementById("ticket-subject").value = "";
+        document.getElementById("ticket-body").value = "";
+        renderExamples();
+        renderResults();
+      }
+
+      function applyLang(lang, persist) {
+        if (!UI[lang]) {
+          lang = "en";
+        }
+        state.lang = lang;
+        var dict = UI[lang];
+        document.documentElement.lang = lang;
+        document.title = dict.page_meta_title;
+
+        var i18nNodes = document.querySelectorAll("[data-i18n]");
+        for (var i = 0; i < i18nNodes.length; i++) {
+          var key = i18nNodes[i].getAttribute("data-i18n");
+          if (dict[key]) {
+            i18nNodes[i].textContent = dict[key];
+          }
+        }
+
+        var ariaNodes = document.querySelectorAll("[data-i18n-aria]");
+        for (var j = 0; j < ariaNodes.length; j++) {
+          var ariaKey = ariaNodes[j].getAttribute("data-i18n-aria");
+          if (dict[ariaKey]) {
+            ariaNodes[j].setAttribute("aria-label", dict[ariaKey]);
+          }
+        }
+
+        var phNodes = document.querySelectorAll("[data-i18n-placeholder]");
+        for (var p = 0; p < phNodes.length; p++) {
+          var phKey = phNodes[p].getAttribute("data-i18n-placeholder");
+          if (dict[phKey]) {
+            phNodes[p].setAttribute("placeholder", dict[phKey]);
+          }
+        }
+
+        var buttons = document.querySelectorAll(".lang-btn");
+        for (var k = 0; k < buttons.length; k++) {
+          var active = buttons[k].getAttribute("data-lang") === lang;
+          buttons[k].classList.toggle("is-active", active);
+          buttons[k].setAttribute("aria-pressed", active ? "true" : "false");
+        }
+
+        if (persist) {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, lang);
+          } catch (err) {
+            /* Ignore storage errors in restricted contexts. */
+          }
+        }
+
+        // Keep active example localized when switching languages; keep custom text untouched.
+        if (state.sourceMode === "example" && state.activeExampleId) {
+          var ex = findExample(state.activeExampleId);
+          if (ex) {
+            state.subject = ex.subject[lang];
+            state.body = ex.body[lang];
+            document.getElementById("ticket-subject").value = state.subject;
+            document.getElementById("ticket-body").value = state.body;
+            state.lastResult = triageTicket(state.subject, state.body, ex);
+          }
+        }
+
+        renderExamples();
+        renderResults();
+      }
+
+      // Wire events
+      document.getElementById("ticket-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        analyzeCustom();
+      });
+
+      document.getElementById("clear-btn").addEventListener("click", clearForm);
+
+      var langButtons = document.querySelectorAll(".lang-btn");
+      for (var b = 0; b < langButtons.length; b++) {
+        langButtons[b].addEventListener("click", function () {
+          applyLang(this.getAttribute("data-lang"), true);
+        });
+      }
+
+      // Initial load: read shared aleksa_site_lang preference
+      var initialLang = "en";
+      try {
+        var saved = window.localStorage.getItem(STORAGE_KEY);
+        if (saved === "de" || saved === "en") {
+          initialLang = saved;
+        }
+      } catch (err) {
+        initialLang = "en";
+      }
+
+      state.lang = initialLang;
+      applyLang(initialLang, false);
+      selectExample("ex1");
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IT-Support Einzeiler | Tools</title>
+  <meta name="description" content="50 praxisnahe Windows-Befehle für PowerShell und CMD aus Netzwerk, DNS, Active Directory, Datenträger, Event-Logs und Prozessen mit Live-Parametern.">
+  <meta name="theme-color" content="#0d0f11">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0f11'/%3E%3Cpath d='M3 10h6v12h5V10h5v12h4V10h6' fill='none' stroke='%23e0a458' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0d0f11;
+      --surface: #14171a;
+      --surface-alt: #181c20;
+      --border: #23272d;
+      --text: #eceae4;
+      --text-muted: #9aa0a6;
+      --text-tertiary: #6c737c;
+      --accent: #e0a458;
+      --ok: #8bbf92;
+
+      --font-serif: Georgia, Cambria, "Times New Roman", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background-color: rgba(224, 164, 88, 0.24);
+      color: var(--text);
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 3.5rem;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      padding-bottom: 1rem;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .back-link {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      padding-bottom: 2px;
+      transition: color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-link:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .topbar-meta {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+
+    .header {
+      margin-bottom: 1.75rem;
+    }
+
+    .title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(1.75rem, 4vw, 2.25rem);
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+    }
+
+    .lead {
+      margin: 0.65rem 0 0;
+      font-size: 0.96875rem;
+      color: var(--text-muted);
+      max-width: 72ch;
+    }
+
+    .panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-width: 0;
+    }
+
+    .field label {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+
+    .field input {
+      width: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      line-height: 1.3;
+    }
+
+    .field input:hover {
+      border-color: #383f48;
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      appearance: none;
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.3;
+      cursor: pointer;
+      transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn.is-active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background-color: rgba(224, 164, 88, 0.1);
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .search-input {
+      width: 100%;
+      max-width: 300px;
+      background-color: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.42rem 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+    }
+
+    .result-meta {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-tertiary);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+    }
+
+    .cmd-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.95rem 1.1rem;
+      min-width: 0;
+    }
+
+    .cmd-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.9rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .cmd-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: 1.05rem;
+      line-height: 1.3;
+      color: var(--text);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.45rem;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .badge-shell {
+      color: var(--accent);
+      border-color: rgba(224, 164, 88, 0.45);
+    }
+
+    .badge-warn {
+      color: #f3d2a4;
+      border-color: rgba(224, 164, 88, 0.35);
+      background-color: rgba(224, 164, 88, 0.08);
+    }
+
+    .cmd-desc {
+      margin: 0 0 0.7rem;
+      font-size: 0.89rem;
+      color: var(--text-muted);
+    }
+
+    .cmd-bar {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      min-width: 0;
+    }
+
+    .cmd-pre {
+      margin: 0;
+      padding: 0.65rem 0.8rem;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre;
+    }
+
+    .copy-btn {
+      appearance: none;
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border: 0;
+      border-left: 1px solid var(--border);
+      padding: 0.55rem 0.9rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      min-width: 5.7rem;
+      transition: color 150ms ease, background-color 150ms ease;
+    }
+
+    .copy-btn:hover {
+      color: var(--accent);
+      background-color: rgba(224, 164, 88, 0.08);
+    }
+
+    .copy-btn.is-copied {
+      color: var(--ok);
+    }
+
+    .empty-state {
+      padding: 2rem 1rem;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-tertiary);
+    }
+
+    .site-footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .site-footer p {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+
+    @media (max-width: 600px) {
+      .cmd-bar {
+        flex-direction: column;
+      }
+
+      .copy-btn {
+        border-left: 0;
+        border-top: 1px solid var(--border);
+        width: 100%;
+      }
+
+      .search-input {
+        max-width: none;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .page {
+        padding: 1.5rem 0.9rem 2.5rem;
+      }
+
+      .panel {
+        padding: 0.9rem;
+      }
+
+      .param-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .param-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav class="topbar" aria-label="Navigation">
+      <div class="nav-links">
+        <a class="back-link" href="index.html">← Tools</a>
+        <a class="back-link" href="../index.html">Startseite</a>
+      </div>
+      <span class="topbar-meta">support-oneliners.html</span>
+    </nav>
+
+    <header class="header">
+      <h1 class="title">IT-Support Einzeiler</h1>
+      <p class="lead">
+        50 Windows-Befehle für PowerShell und CMD. Oben deine Werte eintragen, unten passend gefiltert direkt kopieren. Eingaben werden lokal im Browser gespeichert und für die Shell sicher escaped.
+      </p>
+    </header>
+
+    <main>
+      <section class="panel" aria-labelledby="params-heading">
+        <div class="panel-head">
+          <h2 id="params-heading" class="panel-title">Parameter (Live-Ersetzung)</h2>
+          <button type="button" class="btn" id="btn-reset">Zurücksetzen</button>
+        </div>
+
+        <div class="param-grid" id="param-grid">
+          <div class="field">
+            <label for="p-host">Hostname</label>
+            <input id="p-host" data-param="host" type="text" placeholder="SRV-APP01">
+          </div>
+          <div class="field">
+            <label for="p-ip">IP-Adresse</label>
+            <input id="p-ip" data-param="ip" type="text" placeholder="192.0.2.10">
+          </div>
+          <div class="field">
+            <label for="p-port">Port</label>
+            <input id="p-port" data-param="port" type="text" inputmode="numeric" placeholder="443">
+          </div>
+          <div class="field">
+            <label for="p-domain">Domain</label>
+            <input id="p-domain" data-param="domain" type="text" placeholder="example.at">
+          </div>
+          <div class="field">
+            <label for="p-user">Benutzername</label>
+            <input id="p-user" data-param="user" type="text" placeholder="max.muster">
+          </div>
+          <div class="field">
+            <label for="p-drive">Laufwerk</label>
+            <input id="p-drive" data-param="drive" type="text" maxlength="2" placeholder="C">
+          </div>
+          <div class="field">
+            <label for="p-proc">Prozess / Dienst</label>
+            <input id="p-proc" data-param="proc" type="text" placeholder="chrome">
+          </div>
+          <div class="field">
+            <label for="p-eventid">Event-ID</label>
+            <input id="p-eventid" data-param="eventid" type="text" inputmode="numeric" placeholder="4740">
+          </div>
+          <div class="field">
+            <label for="p-hours">Zeitraum (Stunden)</label>
+            <input id="p-hours" data-param="hours" type="text" inputmode="numeric" placeholder="24">
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="filter-heading">
+        <div class="panel-head">
+          <h2 id="filter-heading" class="panel-title">Filter</h2>
+          <span class="result-meta" id="result-meta">50 von 50 Befehlen</span>
+        </div>
+
+        <div class="filter-row">
+          <div class="filter-group" id="cat-filters" role="group" aria-label="Kategorie">
+            <button type="button" class="btn is-active" data-cat="Alle">Alle</button>
+            <button type="button" class="btn" data-cat="Netzwerk">Netzwerk</button>
+            <button type="button" class="btn" data-cat="DNS">DNS</button>
+            <button type="button" class="btn" data-cat="AD">AD</button>
+            <button type="button" class="btn" data-cat="Disk">Disk</button>
+            <button type="button" class="btn" data-cat="Event-Logs">Event-Logs</button>
+            <button type="button" class="btn" data-cat="Prozesse">Prozesse</button>
+          </div>
+        </div>
+
+        <div class="filter-row" style="margin-bottom: 0;">
+          <div class="filter-group" id="shell-filters" role="group" aria-label="Shell">
+            <button type="button" class="btn is-active" data-shell="Alle">Alle Shells</button>
+            <button type="button" class="btn" data-shell="PowerShell">PowerShell</button>
+            <button type="button" class="btn" data-shell="CMD">CMD</button>
+          </div>
+          <input id="search-input" class="search-input" type="search" placeholder="Suchen (z. B. 4740, DNS, RAM)..." aria-label="Befehle durchsuchen">
+        </div>
+      </section>
+
+      <section aria-label="Befehlsliste">
+        <div class="cards-grid" id="cards-grid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Läuft komplett lokal im Browser. Es werden keine Daten gesendet.</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "tools_support_oneliners_params_v1";
+
+      var DEFAULTS = {
+        host: "SRV-APP01",
+        ip: "192.0.2.10",
+        port: "443",
+        domain: "example.at",
+        user: "max.muster",
+        drive: "C",
+        proc: "chrome",
+        eventid: "4740",
+        hours: "24"
+      };
+
+      function stripCtrl(val) {
+        return String(val || "").replace(/[\r\n\0]+/g, "");
+      }
+
+      /* PowerShell single-quoted literal escaping: double single quotes */
+      function psQ(val) {
+        return "'" + stripCtrl(val).replace(/'/g, "''") + "'";
+      }
+
+      /* PowerShell wildcard literal helper for -like */
+      function psLike(val) {
+        return "'*" + stripCtrl(val).replace(/'/g, "''") + "*'";
+      }
+
+      /* Safe bare digits */
+      function numOnly(val, fallback) {
+        var cleaned = String(val || "").replace(/[^0-9]/g, "");
+        return cleaned || fallback;
+      }
+
+      /* Safe drive letter */
+      function driveLetter(val) {
+        var m = String(val || "").match(/[A-Za-z]/);
+        return (m ? m[0] : "C").toUpperCase();
+      }
+
+      /* Defensive CMD escaping for unquoted tokens */
+      function cmdTok(val) {
+        return stripCtrl(val).replace(/[\^&|<>%"!]/g, "");
+      }
+
+      /* Defensive CMD escaping for inside double quotes */
+      function cmdQuoted(val) {
+        return stripCtrl(val).replace(/["%!\r\n]/g, "");
+      }
+
+      var COMMANDS = [
+        /* Netzwerk (10) */
+        {
+          cat: "Netzwerk",
+          shell: "PowerShell",
+          title: "TCP-Port-Verbindung testen",
+          desc: "Prüft Erreichbarkeit, DNS-Auflösung und ob ein bestimmter TCP-Port antwortet.",
+          badges: [],
+          build: function (p) {
+            return "Test-NetConnection -ComputerName " + psQ(p.host) + " -Port " + numOnly(p.port, "443");
+          }
+        },
+        {
+          cat: "Netzwerk",
+          shell: "CMD",
+          title: "ICMP-Ping mit 4 Paketen",
+          desc: "Schneller Basis-Check für Erreichbarkeit und Antwortzeit des Zielhosts.",
+          badges: [],
+          build: function (p) {
+            return "ping -n 4 " + cmdTok(p.host);
+          }
+        },
+        {
+          cat: "Netzwerk",
+          shell: "CMD",
+          title: "Netzwerkroute verfolgen",
+          desc: "Zeigt alle Zwischenstationen bis zur Ziel-IP ohne langsame Reverse-DNS-Lookups.",
+          badges: [],
+          build: function (p) {
+            return "tracert -d " + cmdTok(p.ip);
+          }
+        },
+        {
+          cat: "Netzwerk",
+          shell: "CMD",
+          title: "Paketverlust entlang der Strecke messen",
+          desc: "Kombiniert Traceroute mit Statistik, um einzelne fehlerhafte Hops einzugrenzen.",
+          badges: [],
+          build: function (p) {
+            return "pathping -n -q 10 " + cmdTok(p.ip);
+          }
+        },
+        {
+          cat: "Netzwerk",
+          shell: "CMD",
+          title: "Vollständige IP-Konfiguration",
+          desc: "Listet IP-Adresse, Gateway, DHCP-Lease, MAC-Adresse und DNS-Server aller Adapter.",
+          badges: [],
+          build: function () {
+            return "ipconfig /all";
+          }
+        },
+        {
+          cat: "Netzwerk",
+          shell: "PowerShell",
+          title: "IP-Konfiguration kompakt anzeigen",
+          desc: "Zeigt aktive Schnittstellen mit IPv4, Standardgateway und DNS-Server übersichtlich.",
+          badges: [],
+          build: function () {
+            return "Get-NetIPConfiguration | Format-List InterfaceAlias,IPv4Address,IPv4DefaultGateway,DNSServer";
+          }
+        },
+        {
+          cat: "Netzwerk",
+          shell: "CMD",
+          title: "ARP-Cache anzeigen",
+          desc: "Prüft Zuordnung zwischen IP-Adressen und MAC-Adressen im lokalen Subnetz.",
+          badges: [],
+          build: function () {
+            return "arp -a";
+          }
+        },
+        {
+          cat: "Netzwerk",
+          shell: "CMD",
+          title: "Verbindungen auf Port filtern",
+          desc: "Zeigt offene Sockets samt Prozess-ID (PID), die auf dem gewählten Port laufen.",
+          badges: [],
+          build: function (p) {
+            return 'netstat -ano | findstr ":' + numOnly(p.port, "443") + '"';
+          }
+        },
+        {
+          cat: "Netzwerk",
+          shell: "PowerShell",
+          title: "Netzwerkadapter-Status und Link-Speed",
+          desc: "Zeigt verbundene und getrennte Adapter samt Verbindungsgeschwindigkeit.",
+          badges: [],
+          build: function () {
+            return "Get-NetAdapter | Sort-Object Status | Format-Table Name,InterfaceDescription,Status,LinkSpeed -AutoSize";
+          }
+        },
+        {
+          cat: "Netzwerk",
+          shell: "CMD",
+          title: "Routing-Tabelle ausgeben",
+          desc: "Hilft bei VPN-Problemen oder falschen Standardgateways im Client-Routing.",
+          badges: [],
+          build: function () {
+            return "route print";
+          }
+        },
+
+        /* DNS (8) */
+        {
+          cat: "DNS",
+          shell: "PowerShell",
+          title: "A-Eintrag auflösen",
+          desc: "Fragt die IPv4-Adresse einer Domain über den konfigurierten DNS-Server ab.",
+          badges: [],
+          build: function (p) {
+            return "Resolve-DnsName -Name " + psQ(p.domain) + " -Type A";
+          }
+        },
+        {
+          cat: "DNS",
+          shell: "PowerShell",
+          title: "MX-Einträge (Mail) prüfen",
+          desc: "Zeigt zuständige Mailserver und deren Priorität für die angegebene Domain.",
+          badges: [],
+          build: function (p) {
+            return "Resolve-DnsName -Name " + psQ(p.domain) + " -Type MX | Sort-Object Preference";
+          }
+        },
+        {
+          cat: "DNS",
+          shell: "PowerShell",
+          title: "TXT-Einträge (SPF, Verifizierung) prüfen",
+          desc: "Liest hinterlegte TXT-Records einer Domain, etwa für SPF oder DMARC.",
+          badges: [],
+          build: function (p) {
+            return "Resolve-DnsName -Name " + psQ(p.domain) + " -Type TXT | Select-Object Name,Strings";
+          }
+        },
+        {
+          cat: "DNS",
+          shell: "PowerShell",
+          title: "DNS-Abfrage gegen bestimmten Server",
+          desc: "Testet, ob die Domain über einen anderen DNS-Server (z. B. DC oder 1.1.1.1) korrekt auflöst.",
+          badges: [],
+          build: function (p) {
+            return "Resolve-DnsName -Name " + psQ(p.domain) + " -Server " + psQ(p.ip);
+          }
+        },
+        {
+          cat: "DNS",
+          shell: "CMD",
+          title: "Klassische Abfrage mit nslookup",
+          desc: "Funktioniert auf jedem Windows-System ohne PowerShell-Module.",
+          badges: [],
+          build: function (p) {
+            return "nslookup " + cmdTok(p.domain) + " " + cmdTok(p.ip);
+          }
+        },
+        {
+          cat: "DNS",
+          shell: "CMD",
+          title: "DNS-Resolver-Cache leeren (CMD)",
+          desc: "Verwirft veraltete lokale DNS-Einträge nach Umstellungen oder IP-Änderungen.",
+          badges: [],
+          build: function () {
+            return "ipconfig /flushdns";
+          }
+        },
+        {
+          cat: "DNS",
+          shell: "PowerShell",
+          title: "DNS-Resolver-Cache leeren (PowerShell)",
+          desc: "PowerShell-Äquivalent zu ipconfig /flushdns für lokale Bereinigung.",
+          badges: [],
+          build: function () {
+            return "Clear-DnsClientCache";
+          }
+        },
+        {
+          cat: "DNS",
+          shell: "PowerShell",
+          title: "Konfigurierte DNS-Server anzeigen",
+          desc: "Zeigt alle aktuell gesetzten IPv4-DNS-Server pro Netzwerkadapter.",
+          badges: [],
+          build: function () {
+            return "Get-DnsClientServerAddress -AddressFamily IPv4 | Where-Object ServerAddresses | Format-Table InterfaceAlias,ServerAddresses -AutoSize";
+          }
+        },
+
+        /* Active Directory (8) */
+        {
+          cat: "AD",
+          shell: "PowerShell",
+          title: "AD-Benutzerstatus prüfen",
+          desc: "Zeigt Sperrstatus, letztes Login, Passwortalter und Ablaufdatum eines Kontos.",
+          badges: ["RSAT nötig"],
+          build: function (p) {
+            return "Get-ADUser -Identity " + psQ(p.user) + " -Properties LockedOut,Enabled,LastLogonDate,PasswordLastSet,AccountExpirationDate | Select-Object SamAccountName,Enabled,LockedOut,LastLogonDate,PasswordLastSet,AccountExpirationDate";
+          }
+        },
+        {
+          cat: "AD",
+          shell: "PowerShell",
+          title: "Alle gesperrten AD-Konten auflisten",
+          desc: "Liefert sofort einen Überblick, welche Konten derzeit durch Fehlversuche gesperrt sind.",
+          badges: ["RSAT nötig"],
+          build: function () {
+            return "Search-ADAccount -LockedOut | Select-Object Name,SamAccountName,LastLogonDate";
+          }
+        },
+        {
+          cat: "AD",
+          shell: "PowerShell",
+          title: "Gesperrtes AD-Konto entsperren",
+          desc: "Hebt die Kontosperre nach Prüfung der Ursache (z. B. Event 4740) auf.",
+          badges: ["Admin nötig", "RSAT nötig"],
+          build: function (p) {
+            return "Unlock-ADAccount -Identity " + psQ(p.user);
+          }
+        },
+        {
+          cat: "AD",
+          shell: "PowerShell",
+          title: "AD-Gruppenmitgliedschaften anzeigen",
+          desc: "Prüft alle direkten Sicherheits- und Verteilergruppen eines Benutzers.",
+          badges: ["RSAT nötig"],
+          build: function (p) {
+            return "Get-ADPrincipalGroupMembership -Identity " + psQ(p.user) + " | Sort-Object Name | Select-Object Name,GroupScope";
+          }
+        },
+        {
+          cat: "AD",
+          shell: "CMD",
+          title: "Zuständigen Domain-Controller finden",
+          desc: "Zeigt, welcher DC die Domäne bedient, inklusive Standort und Flags.",
+          badges: [],
+          build: function (p) {
+            return "nltest /dsgetdc:" + cmdTok(p.domain);
+          }
+        },
+        {
+          cat: "AD",
+          shell: "PowerShell",
+          title: "Vertrauensstellung zur Domäne prüfen",
+          desc: "Testet den Secure Channel des Clients, wenn Anmeldungen mit Vertrauensfehler scheitern.",
+          badges: ["Admin nötig"],
+          build: function () {
+            return "Test-ComputerSecureChannel -Verbose";
+          }
+        },
+        {
+          cat: "AD",
+          shell: "CMD",
+          title: "Angewendete Gruppenrichtlinien prüfen",
+          desc: "Zeigt Zusammenfassung der aktiven Computer- und Benutzer-GPOs samt Sicherheitsgruppen.",
+          badges: [],
+          build: function () {
+            return "gpresult /r";
+          }
+        },
+        {
+          cat: "AD",
+          shell: "CMD",
+          title: "Gruppenrichtlinien sofort aktualisieren",
+          desc: "Erzwingt das erneute Laden aller GPOs ohne auf den nächsten Intervall zu warten.",
+          badges: [],
+          build: function () {
+            return "gpupdate /force";
+          }
+        },
+
+        /* Disk (8) */
+        {
+          cat: "Disk",
+          shell: "PowerShell",
+          title: "Volumes und freien Speicher anzeigen",
+          desc: "Listet alle Laufwerksbuchstaben mit Gesamtgröße, freiem Platz und Zustand.",
+          badges: [],
+          build: function () {
+            return "Get-Volume | Where-Object DriveLetter | Sort-Object DriveLetter | Format-Table DriveLetter,FileSystemLabel,FileSystem,HealthStatus,@{N='FreiGB';E={[math]::Round($_.SizeRemaining/1GB,1)}},@{N='GesamtGB';E={[math]::Round($_.Size/1GB,1)}} -AutoSize";
+          }
+        },
+        {
+          cat: "Disk",
+          shell: "PowerShell",
+          title: "Dateisystem-Laufwerke in PowerShell",
+          desc: "Kurzer Überblick über belegten und freien Speicher in GB pro Laufwerk.",
+          badges: [],
+          build: function () {
+            return "Get-PSDrive -PSProvider FileSystem | Format-Table Name,Root,@{N='BelegtGB';E={[math]::Round($_.Used/1GB,1)}},@{N='FreiGB';E={[math]::Round($_.Free/1GB,1)}} -AutoSize";
+          }
+        },
+        {
+          cat: "Disk",
+          shell: "CMD",
+          title: "Dateisystem im laufenden Betrieb prüfen",
+          desc: "Führt einen Online-Scan ohne Neustart durch, um Dateisystemfehler zu erkennen.",
+          badges: ["Admin nötig"],
+          build: function (p) {
+            return "chkdsk " + driveLetter(p.drive) + ": /scan";
+          }
+        },
+        {
+          cat: "Disk",
+          shell: "PowerShell",
+          title: "Top 20 größte Dateien finden",
+          desc: "Sucht rekursiv auf dem gewählten Laufwerk nach den größten Speicherfressern.",
+          badges: ["Admin nötig"],
+          build: function (p) {
+            return "Get-ChildItem -Path " + psQ(driveLetter(p.drive) + ":\\") + " -File -Recurse -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 20 @{N='MB';E={[math]::Round($_.Length/1MB,1)}},FullName";
+          }
+        },
+        {
+          cat: "Disk",
+          shell: "PowerShell",
+          title: "Größe der Hauptordner berechnen",
+          desc: "Summiert direkte Unterordner im Wurzelverzeichnis, um volle Partitionen einzugrenzen.",
+          badges: ["Admin nötig"],
+          build: function (p) {
+            return "Get-ChildItem -Path " + psQ(driveLetter(p.drive) + ":\\") + " -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object { $s = (Get-ChildItem $_.FullName -File -Recurse -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum; [pscustomobject]@{ Ordner = $_.Name; GB = [math]::Round($s/1GB,2) } } | Sort-Object GB -Descending";
+          }
+        },
+        {
+          cat: "Disk",
+          shell: "PowerShell",
+          title: "Physische Datenträger und Health-Status",
+          desc: "Zeigt SSD/HDD-Typ, Größe, Schnittstelle und den gemeldeten Gesundheitszustand.",
+          badges: [],
+          build: function () {
+            return "Get-PhysicalDisk | Format-Table FriendlyName,MediaType,HealthStatus,OperationalStatus,@{N='GB';E={[math]::Round($_.Size/1GB,0)}} -AutoSize";
+          }
+        },
+        {
+          cat: "Disk",
+          shell: "CMD",
+          title: "Dateien absteigend nach Größe auflisten",
+          desc: "CMD-Alternative zur schnellen Suche großer Dateien im gewählten Laufwerk.",
+          badges: [],
+          build: function (p) {
+            return 'dir "' + driveLetter(p.drive) + ':\\" /s /o:-s | more';
+          }
+        },
+        {
+          cat: "Disk",
+          shell: "CMD",
+          title: "Datenträgerbereinigung öffnen",
+          desc: "Startet die klassische Windows-Bereinigung direkt für das gewählte Laufwerk.",
+          badges: [],
+          build: function (p) {
+            return "cleanmgr /d " + driveLetter(p.drive);
+          }
+        },
+
+        /* Event-Logs (8) */
+        {
+          cat: "Event-Logs",
+          shell: "PowerShell",
+          title: "Freie Event-ID im Zeitraum abfragen",
+          desc: "Liest Einträge mit der oben gesetzten Event-ID aus dem Security-Protokoll.",
+          badges: ["Admin nötig"],
+          build: function (p) {
+            return "Get-WinEvent -FilterHashtable @{ LogName='Security'; Id=" + numOnly(p.eventid, "4740") + "; StartTime=(Get-Date).AddHours(-" + numOnly(p.hours, "24") + ") } -MaxEvents 25 -ErrorAction SilentlyContinue | Select-Object TimeCreated,Id,Message | Format-List";
+          }
+        },
+        {
+          cat: "Event-Logs",
+          shell: "PowerShell",
+          title: "Kontosperren prüfen (Event-ID 4740)",
+          desc: "Findet gesperrte Benutzerkonten samt auslösendem Client-Computernamen.",
+          badges: ["Admin nötig"],
+          build: function (p) {
+            return "Get-WinEvent -FilterHashtable @{ LogName='Security'; Id=4740; StartTime=(Get-Date).AddHours(-" + numOnly(p.hours, "24") + ") } -MaxEvents 25 -ErrorAction SilentlyContinue | Select-Object TimeCreated,@{N='Konto';E={$_.Properties[0].Value}},@{N='Quelle';E={$_.Properties[1].Value}}";
+          }
+        },
+        {
+          cat: "Event-Logs",
+          shell: "PowerShell",
+          title: "Fehlanmeldungen prüfen (Event-ID 4625)",
+          desc: "Listet fehlgeschlagene Anmeldeversuche mit Benutzer, LogonType und Quell-IP.",
+          badges: ["Admin nötig"],
+          build: function (p) {
+            return "Get-WinEvent -FilterHashtable @{ LogName='Security'; Id=4625; StartTime=(Get-Date).AddHours(-" + numOnly(p.hours, "24") + ") } -MaxEvents 25 -ErrorAction SilentlyContinue | Select-Object TimeCreated,@{N='Benutzer';E={$_.Properties[5].Value}},@{N='IP';E={$_.Properties[19].Value}}";
+          }
+        },
+        {
+          cat: "Event-Logs",
+          shell: "PowerShell",
+          title: "Unerwartete Shutdowns (Event-ID 6008)",
+          desc: "Zeigt Zeiten, zu denen das System vorher nicht sauber heruntergefahren wurde.",
+          badges: [],
+          build: function (p) {
+            return "Get-WinEvent -FilterHashtable @{ LogName='System'; Id=6008; StartTime=(Get-Date).AddHours(-" + numOnly(p.hours, "24") + ") } -MaxEvents 15 -ErrorAction SilentlyContinue | Select-Object TimeCreated,Id,Message | Format-List";
+          }
+        },
+        {
+          cat: "Event-Logs",
+          shell: "PowerShell",
+          title: "Kernel-Power Abstürze (Event-ID 41)",
+          desc: "Hinweis auf Stromausfall, Hard-Reset oder schweren Bluescreen.",
+          badges: [],
+          build: function (p) {
+            return "Get-WinEvent -FilterHashtable @{ LogName='System'; Id=41; StartTime=(Get-Date).AddHours(-" + numOnly(p.hours, "24") + ") } -MaxEvents 15 -ErrorAction SilentlyContinue | Select-Object TimeCreated,Id,Message | Format-List";
+          }
+        },
+        {
+          cat: "Event-Logs",
+          shell: "PowerShell",
+          title: "Anwendungsabstürze (Event-ID 1000)",
+          desc: "Zeigt abgestürzte Programme samt fehlerhaftem Modul im Application-Log.",
+          badges: [],
+          build: function (p) {
+            return "Get-WinEvent -FilterHashtable @{ LogName='Application'; Id=1000; StartTime=(Get-Date).AddHours(-" + numOnly(p.hours, "24") + ") } -MaxEvents 20 -ErrorAction SilentlyContinue | Select-Object TimeCreated,Id,Message | Format-List";
+          }
+        },
+        {
+          cat: "Event-Logs",
+          shell: "PowerShell",
+          title: "Alle kritischen System-Fehler im Zeitraum",
+          desc: "Fasst Level 1 (Kritisch) und Level 2 (Fehler) aus dem System-Log zusammen.",
+          badges: [],
+          build: function (p) {
+            return "Get-WinEvent -FilterHashtable @{ LogName='System'; Level=1,2; StartTime=(Get-Date).AddHours(-" + numOnly(p.hours, "24") + ") } -MaxEvents 30 -ErrorAction SilentlyContinue | Select-Object TimeCreated,ProviderName,Id,LevelDisplayName,Message";
+          }
+        },
+        {
+          cat: "Event-Logs",
+          shell: "CMD",
+          title: "Letzte 10 System-Fehler mit wevtutil",
+          desc: "Schnelle CMD-Abfrage der jüngsten kritischen Einträge ohne PowerShell.",
+          badges: [],
+          build: function () {
+            return 'wevtutil qe System /q:"*[System[(Level=1 or Level=2)]]" /c:10 /rd:true /f:text';
+          }
+        },
+
+        /* Prozesse & Dienste (8) */
+        {
+          cat: "Prozesse",
+          shell: "PowerShell",
+          title: "Top 10 Prozesse nach CPU-Zeit",
+          desc: "Findet Prozesse, die insgesamt am meisten CPU-Zeit beansprucht haben.",
+          badges: [],
+          build: function () {
+            return "Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name,Id,CPU,@{N='RAM_MB';E={[math]::Round($_.WorkingSet64/1MB,1)}} | Format-Table -AutoSize";
+          }
+        },
+        {
+          cat: "Prozesse",
+          shell: "PowerShell",
+          title: "Top 10 Speicherfresser (RAM)",
+          desc: "Listet die zehn Prozesse mit dem höchsten aktuellen Arbeitsspeicherverbrauch.",
+          badges: [],
+          build: function () {
+            return "Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Name,Id,@{N='RAM_MB';E={[math]::Round($_.WorkingSet64/1MB,1)}} | Format-Table -AutoSize";
+          }
+        },
+        {
+          cat: "Prozesse",
+          shell: "PowerShell",
+          title: "Prozess nach Name beenden",
+          desc: "Stoppt hängende Instanzen des angegebenen Prozessnamens ohne Rückfrage.",
+          badges: [],
+          build: function (p) {
+            return "Stop-Process -Name " + psQ(p.proc) + " -Force";
+          }
+        },
+        {
+          cat: "Prozesse",
+          shell: "CMD",
+          title: "Prozessliste filtern (tasklist)",
+          desc: "Zeigt PID, Sitzung und Speicherverbrauch eines bestimmten Executables.",
+          badges: [],
+          build: function (p) {
+            var name = cmdQuoted(p.proc);
+            if (!/\.exe$/i.test(name)) name = name + ".exe";
+            return 'tasklist /fi "IMAGENAME eq ' + name + '"';
+          }
+        },
+        {
+          cat: "Prozesse",
+          shell: "PowerShell",
+          title: "Passende Windows-Dienste suchen",
+          desc: "Sucht in Dienstname und Anzeigename nach dem eingetragenen Begriff.",
+          badges: [],
+          build: function (p) {
+            return "Get-Service | Where-Object { $_.Name -like " + psLike(p.proc) + " -or $_.DisplayName -like " + psLike(p.proc) + " } | Format-Table Status,StartType,Name,DisplayName -AutoSize";
+          }
+        },
+        {
+          cat: "Prozesse",
+          shell: "PowerShell",
+          title: "Windows-Dienst neu starten",
+          desc: "Startet den angegebenen Dienst inklusive abhängiger Dienste sauber neu.",
+          badges: ["Admin nötig"],
+          build: function (p) {
+            return "Restart-Service -Name " + psQ(p.proc) + " -Force";
+          }
+        },
+        {
+          cat: "Prozesse",
+          shell: "PowerShell",
+          title: "Letzten Neustart (Uptime) abfragen",
+          desc: "Zeigt Hostname, Boot-Zeitpunkt und aktuelle Systemzeit (bei Remotehost WinRM nötig).",
+          badges: [],
+          build: function (p) {
+            return "Get-CimInstance Win32_OperatingSystem -ComputerName " + psQ(p.host) + " | Select-Object CSName,LastBootUpTime,LocalDateTime";
+          }
+        },
+        {
+          cat: "Prozesse",
+          shell: "CMD",
+          title: "Kurzüberblick System und RAM",
+          desc: "Liest OS-Name, letzten Start und gesamten Arbeitsspeicher kompakt aus systeminfo.",
+          badges: [],
+          build: function () {
+            return 'systeminfo | findstr /B /C:"Host Name" /C:"OS Name" /C:"System Boot Time" /C:"Total Physical Memory" /C:"Hostname" /C:"Betriebssystemname" /C:"Systemstartzeit" /C:"Gesamter physischer Speicher"';
+          }
+        }
+      ];
+
+      var state = {
+        params: loadParams(),
+        cat: "Alle",
+        shell: "Alle",
+        query: ""
+      };
+
+      var elCards = document.getElementById("cards-grid");
+      var elMeta = document.getElementById("result-meta");
+      var elSearch = document.getElementById("search-input");
+      var elReset = document.getElementById("btn-reset");
+      var paramInputs = document.querySelectorAll("input[data-param]");
+      var catBtns = document.querySelectorAll("#cat-filters button[data-cat]");
+      var shellBtns = document.querySelectorAll("#shell-filters button[data-shell]");
+
+      function loadParams() {
+        var result = Object.assign({}, DEFAULTS);
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              Object.keys(DEFAULTS).forEach(function (k) {
+                if (typeof parsed[k] === "string") {
+                  result[k] = parsed[k];
+                }
+              });
+            }
+          }
+        } catch (err) {
+          /* Ignore storage errors */
+        }
+        return result;
+      }
+
+      function saveParams() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.params));
+        } catch (err) {
+          /* Ignore storage errors */
+        }
+      }
+
+      function syncInputsFromState() {
+        for (var i = 0; i < paramInputs.length; i++) {
+          var k = paramInputs[i].getAttribute("data-param");
+          paramInputs[i].value = state.params[k] || "";
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function effectiveParams() {
+        var p = {};
+        Object.keys(DEFAULTS).forEach(function (k) {
+          var raw = state.params[k];
+          p[k] = (raw && raw.trim().length > 0) ? raw.trim() : DEFAULTS[k];
+        });
+        return p;
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function handleCopy(btn, text) {
+        function markCopied() {
+          btn.textContent = "Kopiert";
+          btn.classList.add("is-copied");
+          setTimeout(function () {
+            btn.textContent = "Kopieren";
+            btn.classList.remove("is-copied");
+          }, 1600);
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(markCopied, function () {
+            if (fallbackCopy(text)) markCopied();
+          });
+        } else if (fallbackCopy(text)) {
+          markCopied();
+        }
+      }
+
+      function render() {
+        var p = effectiveParams();
+        var q = state.query.trim().toLowerCase();
+
+        var filtered = [];
+        for (var i = 0; i < COMMANDS.length; i++) {
+          var item = COMMANDS[i];
+          if (state.cat !== "Alle" && item.cat !== state.cat) continue;
+          if (state.shell !== "Alle" && item.shell !== state.shell) continue;
+          var cmdText = item.build(p);
+          if (q) {
+            var hay = (item.title + " " + item.desc + " " + item.cat + " " + item.shell + " " + cmdText + " " + item.badges.join(" ")).toLowerCase();
+            if (hay.indexOf(q) === -1) continue;
+          }
+          filtered.push({ item: item, cmd: cmdText });
+        }
+
+        elMeta.textContent = filtered.length + " von " + COMMANDS.length + " Befehlen";
+
+        if (filtered.length === 0) {
+          elCards.innerHTML = '<div class="empty-state">Kein passender Befehl gefunden. Filter oder Suche anpassen.</div>';
+          return;
+        }
+
+        var html = [];
+        for (var j = 0; j < filtered.length; j++) {
+          var entry = filtered[j];
+          var it = entry.item;
+          var badgesHtml =
+            '<span class="badge">' + escapeHtml(it.cat) + "</span>" +
+            '<span class="badge badge-shell">' + escapeHtml(it.shell) + "</span>";
+          for (var b = 0; b < it.badges.length; b++) {
+            badgesHtml += '<span class="badge badge-warn">' + escapeHtml(it.badges[b]) + "</span>";
+          }
+
+          html.push(
+            '<article class="cmd-card" data-cat="' + escapeHtml(it.cat) + '" data-shell="' + escapeHtml(it.shell) + '">' +
+              '<div class="cmd-top">' +
+                '<h3 class="cmd-title">' + escapeHtml(it.title) + "</h3>" +
+                '<div class="badge-row">' + badgesHtml + "</div>" +
+              "</div>" +
+              '<p class="cmd-desc">' + escapeHtml(it.desc) + "</p>" +
+              '<div class="cmd-bar">' +
+                '<pre class="cmd-pre"><code>' + escapeHtml(entry.cmd) + "</code></pre>" +
+                '<button type="button" class="copy-btn" data-copy-idx="' + j + '">Kopieren</button>' +
+              "</div>" +
+            "</article>"
+          );
+        }
+
+        elCards.innerHTML = html.join("");
+
+        var copyBtns = elCards.querySelectorAll("button[data-copy-idx]");
+        for (var c = 0; c < copyBtns.length; c++) {
+          (function (btn, idx) {
+            btn.addEventListener("click", function () {
+              handleCopy(btn, filtered[idx].cmd);
+            });
+          })(copyBtns[c], c);
+        }
+      }
+
+      for (var i = 0; i < paramInputs.length; i++) {
+        paramInputs[i].addEventListener("input", function () {
+          var k = this.getAttribute("data-param");
+          state.params[k] = this.value;
+          saveParams();
+          render();
+        });
+      }
+
+      for (var j = 0; j < catBtns.length; j++) {
+        catBtns[j].addEventListener("click", function () {
+          state.cat = this.getAttribute("data-cat");
+          for (var x = 0; x < catBtns.length; x++) {
+            catBtns[x].classList.toggle("is-active", catBtns[x] === this);
+          }
+          render();
+        });
+      }
+
+      for (var k = 0; k < shellBtns.length; k++) {
+        shellBtns[k].addEventListener("click", function () {
+          state.shell = this.getAttribute("data-shell");
+          for (var x = 0; x < shellBtns.length; x++) {
+            shellBtns[x].classList.toggle("is-active", shellBtns[x] === this);
+          }
+          render();
+        });
+      }
+
+      elSearch.addEventListener("input", function () {
+        state.query = this.value;
+        render();
+      });
+
+      elReset.addEventListener("click", function () {
+        state.params = Object.assign({}, DEFAULTS);
+        saveParams();
+        syncInputsFromState();
+        render();
+      });
+
+      syncInputsFromState();
+      render();
+    })();
+  </script>
+</body>
+</html>

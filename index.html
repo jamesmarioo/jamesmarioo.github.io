@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aleksa Vekić</title>
+  <meta name="description" content="Aleksa Vekić, HTL Mödling graduate in Electronics and Computer Engineering from the Vienna area. Small local Python and automation tools.">
+  <meta name="theme-color" content="#0d0f11">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Aleksa Vekić">
+  <meta property="og:description" content="HTL Mödling graduate (Electronics &amp; Computer Engineering) from the Vienna area. Small Python and automation tools.">
+  <meta property="og:image" content="og_preview.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Aleksa Vekić">
+  <meta name="twitter:description" content="HTL Mödling graduate (Electronics &amp; Computer Engineering) from the Vienna area. Small Python and automation tools.">
+  <meta name="twitter:image" content="og_preview.png">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0f11'/%3E%3Cpath d='M3 10h6v12h5V10h5v12h4V10h6' fill='none' stroke='%23e0a458' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
+
+  <div class="page">
+    <header class="site-header">
+      <div class="header-top">
+        <div class="identity">
+          <h1 class="name">Aleksa Vekić</h1>
+          <p class="location" data-i18n="location">Vienna area, Austria</p>
+        </div>
+
+        <div class="header-controls">
+          <a class="header-nav-link" href="tools/index.html" data-i18n="tools_nav" data-i18n-aria="tools_aria" aria-label="Local browser tools">Tools</a>
+          <span class="lang-sep" aria-hidden="true">·</span>
+          <nav class="lang-switch" aria-label="Language" data-i18n-aria="lang_label">
+            <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
+            <span class="lang-sep" aria-hidden="true">/</span>
+            <button type="button" class="lang-btn" data-lang="de" aria-pressed="false">DE</button>
+          </nav>
+        </div>
+      </div>
+
+      <figure class="signal-figure" aria-label="UART 8N1 serial waveform encoding the name Aleksa">
+        <div class="signal-frame">
+          <svg class="signal-svg" viewBox="0 0 1200 40" role="img" aria-hidden="true" focusable="false">
+            <path d="M0 6H120V34H136V6H152V34H232V6H248V34H264V6H280V34H328V6H360V34H376V6H408V34H424V6H440V34H456V6H472V34H488V6H504V34H536V6H568V34H584V6H600V34H616V6H648V34H664V6H680V34H696V6H728V34H744V6H760V34H776V6H808V34H840V6H888V34H904V6H920V34H936V6H952V34H1016V6H1048V34H1064V6H1200" fill="none" stroke="#e0a458" stroke-width="2.5" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <figcaption class="signal-caption">UART 8N1: "Aleksa"</figcaption>
+      </figure>
+    </header>
+
+    <main id="main">
+      <section class="intro" aria-label="About" data-i18n-aria="about_label">
+        <p data-i18n="intro_text">
+          HTL Mödling graduate in Electronics and Computer Engineering (June 2026), based in the Vienna area. I build small Python and automation tools for practical problems and work at the intersection of technology and business. I keep tools local, readable, and honest about where they stop working. First hands-on IT experience comes from internships at Livin Farms and König &amp; Bauer.
+        </p>
+      </section>
+
+      <section class="section" aria-labelledby="work-heading">
+        <div class="section-head">
+          <h2 id="work-heading" class="section-title" data-i18n="work_heading">Selected Work</h2>
+          <span class="section-meta">4</span>
+        </div>
+
+        <ul class="work-list">
+          <li class="work-item">
+            <div class="work-row">
+              <h3 class="work-name">
+                <a class="work-link" href="https://github.com/jamesmarioo/ticket-triage-ai" target="_blank" rel="noopener noreferrer">ticket-triage-ai</a>
+              </h3>
+              <div class="work-links">
+                <a class="work-status" href="demos/incident-triage-demo.html" data-i18n="demo_link">Live Demo</a>
+                <span class="work-sep" aria-hidden="true">·</span>
+                <a class="work-status" href="https://github.com/jamesmarioo/ticket-triage-ai" target="_blank" rel="noopener noreferrer" data-i18n="repo_link">GitHub</a>
+              </div>
+            </div>
+            <p class="work-desc" data-i18n="work_ticket">
+              Classifies IT support tickets, flags security incidents with deterministic rules, and drafts first replies from Markdown runbooks. Runs offline by default, and an optional LLM can adjust the priority, but never below the minimum the rules set for detected security incidents and widespread outages.
+            </p>
+          </li>
+
+          <li class="work-item">
+            <div class="work-row">
+              <h3 class="work-name">
+                <a class="work-link" href="https://github.com/jamesmarioo/context-diet" target="_blank" rel="noopener noreferrer">context-diet</a>
+              </h3>
+              <a class="work-status" href="https://github.com/jamesmarioo/context-diet" target="_blank" rel="noopener noreferrer" data-i18n="repo_link">GitHub</a>
+            </div>
+            <p class="work-desc" data-i18n="work_context">
+              Shows which files in a repository cost an AI coding agent the most tokens and writes ignore or deny rules to exclude them. Plain Python with zero runtime dependencies.
+            </p>
+          </li>
+
+          <li class="work-item">
+            <div class="work-row">
+              <h3 class="work-name">
+                <a class="work-link" href="https://github.com/jamesmarioo/cutflow-cli" target="_blank" rel="noopener noreferrer">cutflow-cli</a>
+              </h3>
+              <a class="work-status" href="https://github.com/jamesmarioo/cutflow-cli" target="_blank" rel="noopener noreferrer" data-i18n="repo_link">GitHub</a>
+            </div>
+            <p class="work-desc" data-i18n="work_cutflow">
+              Local FFmpeg CLI that cuts silence, normalizes loudness, creates proxies and YouTube chapters, and exports EDL/XML timelines for DaVinci Resolve. Built to take repetitive prep work out of video editing.
+            </p>
+          </li>
+
+          <li class="work-item">
+            <div class="work-row">
+              <h3 class="work-name work-name-plain">PowerSage</h3>
+              <span class="work-badge" data-i18n="powersage_badge">Private / HTL Mödling</span>
+            </div>
+            <p class="work-desc" data-i18n="work_powersage">
+              Diploma capstone project completed at HTL Mödling. Repository is currently private; a short technical write-up will follow once published.
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="section" aria-labelledby="now-heading">
+        <div class="section-head">
+          <h2 id="now-heading" class="section-title" data-i18n="now_heading">Now</h2>
+          <span class="section-meta" data-i18n="now_date">December 2026</span>
+        </div>
+
+        <ul class="now-list">
+          <li data-i18n="now_1">Transitioning from HTL Mödling into a first role in tech, IT support/security, or a business-adjacent team in the Vienna area.</li>
+          <li data-i18n="now_2">Preparing applications for a part-time or business/tech university degree starting in autumn 2027.</li>
+          <li data-i18n="now_3">Refining and publishing small open-source Python CLI tools one at a time.</li>
+        </ul>
+      </section>
+
+      <section class="section" aria-labelledby="links-heading">
+        <div class="section-head">
+          <h2 id="links-heading" class="section-title" data-i18n="links_heading">Links</h2>
+        </div>
+
+        <ul class="links-list">
+          <li class="links-item">
+            <span class="links-label">GitHub</span>
+            <a class="links-value" href="https://github.com/jamesmarioo" target="_blank" rel="noopener noreferrer">github.com/jamesmarioo</a>
+          </li>
+          <li class="links-item">
+            <span class="links-label">LinkedIn</span>
+            <a class="links-value" href="https://www.linkedin.com/in/aleksavekic" target="_blank" rel="noopener noreferrer">linkedin.com/in/aleksavekic</a>
+          </li>
+          <li class="links-item">
+            <span class="links-label" data-i18n="tools_link_label">Tools</span>
+            <a class="links-value" href="tools/index.html" data-i18n="tools_link_value">Local browser tools</a>
+          </li>
+          <li class="links-item">
+            <span class="links-label" data-i18n="email_label">Email</span>
+            <a class="links-value" href="mailto:vekicaleksa7@gmail.com">vekicaleksa7@gmail.com</a>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p data-i18n="footer_text">Aleksa Vekić · Vienna area · Static HTML &amp; CSS</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var copy = {
+        en: {
+          title: "Aleksa Vekić",
+          description: "Aleksa Vekić, HTL Mödling graduate in Electronics and Computer Engineering from the Vienna area. Small local Python and automation tools.",
+          skip: "Skip to content",
+          lang_label: "Language",
+          tools_nav: "Tools",
+          tools_aria: "Local browser tools",
+          about_label: "About",
+          location: "Vienna area, Austria",
+          intro_text: "HTL Mödling graduate in Electronics and Computer Engineering (June 2026), based in the Vienna area. I build small Python and automation tools for practical problems and work at the intersection of technology and business. I keep tools local, readable, and honest about where they stop working. First hands-on IT experience comes from internships at Livin Farms and König & Bauer.",
+          work_heading: "Selected Work",
+          demo_link: "Live Demo",
+          repo_link: "GitHub",
+          work_ticket: "Classifies IT support tickets, flags security incidents with deterministic rules, and drafts first replies from Markdown runbooks. Runs offline by default, and an optional LLM can adjust the priority, but never below the minimum the rules set for detected security incidents and widespread outages.",
+          work_context: "Shows which files in a repository cost an AI coding agent the most tokens and writes ignore or deny rules to exclude them. Plain Python with zero runtime dependencies.",
+          work_cutflow: "Local FFmpeg CLI that cuts silence, normalizes loudness, creates proxies and YouTube chapters, and exports EDL/XML timelines for DaVinci Resolve. Built to take repetitive prep work out of video editing.",
+          powersage_badge: "Private / HTL Mödling",
+          work_powersage: "Diploma capstone project completed at HTL Mödling. Repository is currently private; a short technical write-up will follow once published.",
+          now_heading: "Now",
+          now_date: "December 2026",
+          now_1: "Transitioning from HTL Mödling into a first role in tech, IT support/security, or a business-adjacent team in the Vienna area.",
+          now_2: "Preparing applications for a part-time or business/tech university degree starting in autumn 2027.",
+          now_3: "Refining and publishing small open-source Python CLI tools one at a time.",
+          links_heading: "Links",
+          tools_link_label: "Tools",
+          tools_link_value: "Local browser tools",
+          email_label: "Email",
+          footer_text: "Aleksa Vekić · Vienna area · Static HTML & CSS"
+        },
+        de: {
+          title: "Aleksa Vekić",
+          description: "Aleksa Vekić, Absolvent der HTL Mödling (Elektronik und Technische Informatik) aus dem Raum Wien. Kleine lokale Python- und Automatisierungstools.",
+          skip: "Zum Inhalt springen",
+          lang_label: "Sprache",
+          tools_nav: "Tools",
+          tools_aria: "Lokale Browser-Tools",
+          about_label: "Über mich",
+          location: "Raum Wien, Österreich",
+          intro_text: "Absolvent der HTL Mödling (Elektronik und Technische Informatik, Juni 2026) aus dem Raum Wien. Ich baue kleine Python- und Automatisierungstools für praktische Aufgaben und arbeite an der Schnittstelle von Technik und Wirtschaft. Werkzeuge halte ich lokal, lesbar und offen in Bezug auf ihre Grenzen. Erste praktische IT-Erfahrung kommt aus Praktika bei Livin Farms und König & Bauer.",
+          work_heading: "Ausgewählte Projekte",
+          demo_link: "Live-Demo",
+          repo_link: "GitHub",
+          work_ticket: "Klassifiziert IT-Support-Tickets, erkennt Sicherheitsvorfälle über deterministische Regeln und entwirft erste Antworten auf Basis von Markdown-Runbooks. Läuft standardmäßig offline; ein optionales LLM kann die Priorität anpassen, bei erkannten Sicherheitsvorfällen und Ausfällen mit vielen Betroffenen aber nie unter das Minimum der Regeln senken.",
+          work_context: "Zeigt, welche Dateien in einem Repository einen KI-Coding-Agenten die meisten Tokens kosten, und erzeugt Ignore- oder Deny-Regeln zum Ausschließen. Reines Python ohne Laufzeitabhängigkeiten.",
+          work_cutflow: "Lokales FFmpeg-CLI, das Stille schneidet, Lautheit normalisiert, Proxys sowie YouTube-Kapitel erstellt und EDL/XML-Timelines für DaVinci Resolve exportiert. Gebaut, um wiederkehrende Vorbereitung im Videoschnitt abzunehmen.",
+          powersage_badge: "Privat / HTL Mödling",
+          work_powersage: "Diplomarbeit an der HTL Mödling. Das Repository ist derzeit privat; eine kurze technische Zusammenfassung folgt nach der Veröffentlichung.",
+          now_heading: "Aktuell",
+          now_date: "Stand Dezember 2026",
+          now_1: "Übergang von der HTL Mödling in eine erste Rolle in Technik, IT-Support/Security oder einem wirtschaftsnahen Team im Raum Wien.",
+          now_2: "Vorbereitung der Bewerbungen für ein berufsbegleitendes oder wirtschaftlich-technisches Studium mit Start im Herbst 2027.",
+          now_3: "Schrittweises Verbessern und Veröffentlichen kleiner Open-Source-Python-CLI-Tools.",
+          links_heading: "Links",
+          tools_link_label: "Tools",
+          tools_link_value: "Lokale Browser-Tools",
+          email_label: "E-Mail",
+          footer_text: "Aleksa Vekić · Raum Wien · Statisches HTML & CSS"
+        }
+      };
+
+      var storageKey = "aleksa_site_lang";
+      var buttons = document.querySelectorAll(".lang-btn");
+      var nodes = document.querySelectorAll("[data-i18n]");
+      var ariaNodes = document.querySelectorAll("[data-i18n-aria]");
+      var metaDesc = document.querySelector('meta[name="description"]');
+
+      function applyLang(lang, persist) {
+        if (!copy[lang]) {
+          lang = "en";
+        }
+        var dict = copy[lang];
+        document.documentElement.lang = lang;
+        document.title = dict.title;
+        if (metaDesc) {
+          metaDesc.setAttribute("content", dict.description);
+        }
+
+        for (var i = 0; i < nodes.length; i++) {
+          var key = nodes[i].getAttribute("data-i18n");
+          if (dict[key]) {
+            nodes[i].textContent = dict[key];
+          }
+        }
+
+        for (var j = 0; j < ariaNodes.length; j++) {
+          var ariaKey = ariaNodes[j].getAttribute("data-i18n-aria");
+          if (dict[ariaKey]) {
+            ariaNodes[j].setAttribute("aria-label", dict[ariaKey]);
+          }
+        }
+
+        for (var k = 0; k < buttons.length; k++) {
+          var active = buttons[k].getAttribute("data-lang") === lang;
+          buttons[k].classList.toggle("is-active", active);
+          buttons[k].setAttribute("aria-pressed", active ? "true" : "false");
+        }
+
+        if (persist) {
+          try {
+            window.localStorage.setItem(storageKey, lang);
+          } catch (err) {
+            /* Ignore storage errors in restricted browsing contexts. */
+          }
+        }
+      }
+
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener("click", function () {
+          applyLang(this.getAttribute("data-lang"), true);
+        });
+      }
+
+      try {
+        var saved = window.localStorage.getItem(storageKey);
+        if (saved === "de" || saved === "en") {
+          applyLang(saved, false);
+        }
+      } catch (err) {
+        /* Default EN stays rendered cleanly. */
+      }
+    })();
+  </script>
+</body>
+</html>
